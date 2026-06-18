@@ -1,0 +1,15 @@
+# build output
+dist/
+# dependencies
+node_modules/
+# generated types
+.astro/
+# environment
+.env
+.env.production
+# macOS
+.DS_Store
+# Obsidian vault config (private)
+.obsidian/
+# drafts live at the vault root; only files moved into posts/ get published
+/*.md

@@ -1,0 +1,319 @@
+---
+// Orbit Lab — hold the "perfect circle" model (M1) up against real planetary
+// orbits and watch a goodness-of-fit number degrade as you flip planets.
+//
+// Drop <OrbitApplet planet="mars" /> into any .mdx post. Multiple instances
+// per page are fine; each mounts independently.
+//
+// The "true orbit" is computed from real J2000 orbital elements (Sun at a
+// focus). The "circle model" M1 is a constant-speed circle of radius a
+// centred on the Sun — the thing Galileo believed. The readout fits M1 to the
+// real positions and reports R^2 + RMS error.
+interface Props {
+  planet?: 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn';
+  height?: number;
+}
+const { planet = 'mars', height = 420 } = Astro.props;
+const id = 'orbit-' + Math.random().toString(36).slice(2, 9);
+---
+
+<figure class="orbitlab" data-orbit data-planet={planet} data-h={height}>
+  <div class="orbit-canvas" id={id}></div>
+
+  <div class="orbit-readout" data-readout>
+    <span class="metric"><b data-ecc>—</b><small>eccentricity</small></span>
+    <span class="metric"><b data-r2>—</b><small>circle model R²</small></span>
+    <span class="metric"><b data-rms>—</b><small>RMS error</small></span>
+    <span class="verdict" data-verdict>—</span>
+  </div>
+
+  <figcaption>
+    <label>Planet
+      <select data-planet-select>
+        <option value="mercury">Mercury</option>
+        <option value="venus">Venus</option>
+        <option value="earth">Earth</option>
+        <option value="mars">Mars</option>
+        <option value="jupiter">Jupiter</option>
+        <option value="saturn">Saturn</option>
+      </select>
+    </label>
+    <label>Origin
+      <select data-origin>
+        <option value="helio">Heliocentric (Sun)</option>
+        <option value="geo">Geocentric (Earth)</option>
+      </select>
+    </label>
+    <label><input type="checkbox" data-show-circle checked /> Circle model</label>
+    <label><input type="checkbox" data-show-true checked /> True orbit</label>
+    <label><input type="checkbox" data-show-geom checked /> Centre &amp; focus</label>
+    <label><input type="checkbox" data-trail checked /> Trail</label>
+    <label>Speed <input type="range" min="0.2" max="4" step="0.1" value="1" data-speed /></label>
+  </figcaption>
+</figure>
+
+<script>
+  import p5 from 'p5';
+
+  type Body = {
+    name: string; a: number; e: number; T: number; varpi: number; L0: number; color: string;
+  };
+
+  // J2000 heliocentric elements. a in AU, T in years, angles in degrees.
+  // varpi = longitude of perihelion, L0 = mean longitude at epoch.
+  const PLANETS: Record<string, Body> = {
+    mercury: { name: 'Mercury', a: 0.3871, e: 0.2056, T: 0.2408, varpi: 77.46, L0: 252.25, color: '#c9a87a' },
+    venus:   { name: 'Venus',   a: 0.7233, e: 0.0068, T: 0.6152, varpi: 131.6, L0: 181.98, color: '#e8c97a' },
+    earth:   { name: 'Earth',   a: 1.0000, e: 0.0167, T: 1.0000, varpi: 102.9, L0: 100.46, color: '#6cb6ff' },
+    mars:    { name: 'Mars',    a: 1.5237, e: 0.0934, T: 1.8808, varpi: 336.04, L0: 355.45, color: '#e2725b' },
+    jupiter: { name: 'Jupiter', a: 5.2026, e: 0.0485, T: 11.862, varpi: 14.75, L0: 34.40, color: '#d8a47f' },
+    saturn:  { name: 'Saturn',  a: 9.5549, e: 0.0555, T: 29.457, varpi: 92.43, L0: 49.94, color: '#e3d9a6' },
+  };
+  const EARTH = PLANETS.earth;
+  const d2r = (d: number) => (d * Math.PI) / 180;
+
+  function solveKepler(M: number, e: number) {
+    let E = M;
+    for (let i = 0; i < 8; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+    return E;
+  }
+
+  // True heliocentric position from mean anomaly M (radians).
+  function trueFromM(b: Body, M: number) {
+    const E = solveKepler(M, b.e);
+    const nu = 2 * Math.atan2(Math.sqrt(1 + b.e) * Math.sin(E / 2), Math.sqrt(1 - b.e) * Math.cos(E / 2));
+    const r = b.a * (1 - b.e * Math.cos(E));
+    const ang = nu + d2r(b.varpi);
+    return { x: r * Math.cos(ang), y: r * Math.sin(ang), r };
+  }
+  // M1: constant-speed circle, radius a, centred on Sun. Same mean longitude.
+  function circleFromM(b: Body, M: number) {
+    const L = M + d2r(b.varpi);
+    return { x: b.a * Math.cos(L), y: b.a * Math.sin(L) };
+  }
+  function meanAnomaly(b: Body, t: number) {
+    const L = b.L0 + (360 / b.T) * t;
+    return d2r(((L - b.varpi) % 360 + 360) % 360);
+  }
+
+  // Fit M1 to the real orbit: how well does a constant-speed circle predict
+  // the planet's actual position? Returns R^2 and RMS error (in AU and % of a).
+  function fitStats(b: Body) {
+    const K = 720;
+    let ssRes = 0, cx = 0, cy = 0;
+    const pts: { x: number; y: number }[] = [];
+    for (let i = 0; i < K; i++) {
+      const M = (2 * Math.PI * i) / K;
+      const p = trueFromM(b, M);
+      const c = circleFromM(b, M);
+      ssRes += (p.x - c.x) ** 2 + (p.y - c.y) ** 2;
+      pts.push(p); cx += p.x; cy += p.y;
+    }
+    cx /= K; cy /= K;
+    let ssTot = 0;
+    for (const p of pts) ssTot += (p.x - cx) ** 2 + (p.y - cy) ** 2;
+    const r2 = 1 - ssRes / ssTot;
+    const rmsAU = Math.sqrt(ssRes / K);
+    return { r2, rmsAU, rmsPct: (rmsAU / b.a) * 100 };
+  }
+
+  function mount(fig: HTMLElement) {
+    const host = fig.querySelector('.orbit-canvas') as HTMLElement;
+    const h = parseInt(fig.dataset.h || '420', 10);
+    const sel = fig.querySelector('[data-planet-select]') as HTMLSelectElement;
+    const originSel = fig.querySelector('[data-origin]') as HTMLSelectElement;
+    const showCircleEl = fig.querySelector('[data-show-circle]') as HTMLInputElement;
+    const showTrueEl = fig.querySelector('[data-show-true]') as HTMLInputElement;
+    const showGeomEl = fig.querySelector('[data-show-geom]') as HTMLInputElement;
+    const trailEl = fig.querySelector('[data-trail]') as HTMLInputElement;
+    const speedEl = fig.querySelector('[data-speed]') as HTMLInputElement;
+    const eccEl = fig.querySelector('[data-ecc]') as HTMLElement;
+    const r2El = fig.querySelector('[data-r2]') as HTMLElement;
+    const rmsEl = fig.querySelector('[data-rms]') as HTMLElement;
+    const verdictEl = fig.querySelector('[data-verdict]') as HTMLElement;
+
+    sel.value = fig.dataset.planet || 'mars';
+
+    let body = PLANETS[sel.value];
+    let pxPerAU = 100;
+    let trail: { x: number; y: number }[] = [];
+    let t = 0;
+
+    function rescale(p: any) {
+      const geo = originSel.value === 'geo';
+      const extent = geo ? body.a + EARTH.a : body.a * (1 + body.e);
+      pxPerAU = (Math.min(p.width, p.height) * 0.42) / extent;
+    }
+
+    function refreshReadout() {
+      const s = fitStats(body);
+      eccEl.textContent = body.e.toFixed(4);
+      r2El.textContent = s.r2.toFixed(5);
+      rmsEl.textContent = `${s.rmsAU.toFixed(3)} AU (${s.rmsPct.toFixed(1)}%)`;
+      let label: string, cls: string;
+      if (s.r2 >= 0.9995) { label = 'Excellent fit'; cls = 'good'; }
+      else if (s.r2 >= 0.995) { label = 'Questionable'; cls = 'meh'; }
+      else { label = 'Statistically rejected'; cls = 'bad'; }
+      verdictEl.textContent = label;
+      verdictEl.className = 'verdict ' + cls;
+    }
+
+    function originShift(time: number) {
+      if (originSel.value === 'geo') return trueFromM(EARTH, meanAnomaly(EARTH, time));
+      return { x: 0, y: 0 };
+    }
+
+    function onChange(p: any) {
+      body = PLANETS[sel.value];
+      trail = [];
+      rescale(p);
+      refreshReadout();
+    }
+    sel.addEventListener('change', () => onChange(sketchRef));
+    originSel.addEventListener('change', () => onChange(sketchRef));
+
+    let sketchRef: any;
+    new p5((p: any) => {
+      sketchRef = p;
+      const ctx = () => (p as any).drawingContext as CanvasRenderingContext2D;
+
+      p.setup = () => {
+        p.createCanvas(host.clientWidth || 640, h);
+        rescale(p);
+        refreshReadout();
+      };
+      p.windowResized = () => { p.resizeCanvas(host.clientWidth || 640, h); rescale(p); };
+
+      const toScreen = (pt: { x: number; y: number }, shift: { x: number; y: number }) => ({
+        x: (pt.x - shift.x) * pxPerAU,
+        y: -(pt.y - shift.y) * pxPerAU, // flip y so prograde is counter-clockwise
+      });
+
+      p.draw = () => {
+        p.background(18, 18, 22);
+        p.translate(p.width / 2, p.height / 2);
+        t += body.T * 0.0011 * parseFloat(speedEl.value);
+        const shift = originShift(t);
+        const geo = originSel.value === 'geo';
+
+        // Static orbit curves (heliocentric view only — geocentric paths are
+        // revealed by the trail instead, where the retrograde loops live).
+        if (!geo) {
+          if (showTrueEl.checked) {
+            p.noFill(); p.stroke(body.color); p.strokeWeight(1.5);
+            p.beginShape();
+            for (let i = 0; i <= 240; i++) {
+              const s = toScreen(trueFromM(body, (2 * Math.PI * i) / 240), shift);
+              p.vertex(s.x, s.y);
+            }
+            p.endShape(p.CLOSE);
+          }
+          if (showCircleEl.checked) {
+            p.noFill(); p.stroke(150, 150, 160); p.strokeWeight(1.2);
+            ctx().setLineDash([6, 6]);
+            p.beginShape();
+            for (let i = 0; i <= 240; i++) {
+              const s = toScreen(circleFromM(body, (2 * Math.PI * i) / 240), shift);
+              p.vertex(s.x, s.y);
+            }
+            p.endShape(p.CLOSE);
+            ctx().setLineDash([]);
+          }
+        }
+
+        // The Sun (heliocentric origin), and Earth marker when geocentric.
+        const sun = toScreen({ x: 0, y: 0 }, shift);
+        p.noStroke(); p.fill(255, 209, 92); p.circle(sun.x, sun.y, 22);
+        if (geo) {
+          const e = toScreen(originShift(t), { x: 0, y: 0 }); // Earth at origin
+          p.fill(108, 182, 255); p.circle(e.x, e.y, 14);
+        }
+
+        const M = meanAnomaly(body, t);
+        const truePos = trueFromM(body, M);
+        const circPos = circleFromM(body, M);
+        const sTrue = toScreen(truePos, shift);
+        const sCirc = toScreen(circPos, shift);
+
+        // Trail of the true planet (stored in current origin frame so geocentric
+        // retrograde loops render correctly).
+        if (trailEl.checked && showTrueEl.checked) {
+          trail.push({ x: truePos.x - shift.x, y: truePos.y - shift.y });
+          if (trail.length > 1400) trail.shift();
+          p.noFill(); p.stroke(body.color); ctx().globalAlpha = 0.35;
+          p.beginShape();
+          for (const pt of trail) p.vertex(pt.x * pxPerAU, -pt.y * pxPerAU);
+          p.endShape();
+          ctx().globalAlpha = 1;
+        } else { trail = []; }
+
+        // The residual: the gap between where M1 says the planet is and where it
+        // actually is. This is the thing the reader has to explain away.
+        if (showCircleEl.checked && showTrueEl.checked && !geo) {
+          p.stroke(224, 80, 60); p.strokeWeight(2);
+          p.line(sCirc.x, sCirc.y, sTrue.x, sTrue.y);
+        }
+        if (showCircleEl.checked) {
+          p.noFill(); p.stroke(170, 170, 180); p.strokeWeight(1.5);
+          p.circle(sCirc.x, sCirc.y, 13);
+        }
+        if (showTrueEl.checked) {
+          p.noStroke(); p.fill(body.color); p.circle(sTrue.x, sTrue.y, 15);
+        }
+
+        // Claim #2 made visible: the Sun is at a FOCUS, offset a·e from the
+        // ellipse's centre. The other focus sits empty (≈ where Ptolemy's
+        // equant lived).
+        if (!geo && showGeomEl.checked && showTrueEl.checked) {
+          const v = d2r(body.varpi);
+          const c = body.a * body.e;
+          const centre = toScreen({ x: -c * Math.cos(v), y: -c * Math.sin(v) }, shift);
+          const empty = toScreen({ x: -2 * c * Math.cos(v), y: -2 * c * Math.sin(v) }, shift);
+          p.stroke(120, 205, 165); p.strokeWeight(1.5);
+          ctx().setLineDash([4, 4]);
+          p.line(sun.x, sun.y, centre.x, centre.y);
+          ctx().setLineDash([]);
+          p.line(centre.x - 6, centre.y, centre.x + 6, centre.y); // centre cross
+          p.line(centre.x, centre.y - 6, centre.x, centre.y + 6);
+          p.noFill(); p.stroke(120, 205, 165, 130); p.strokeWeight(1);
+          p.circle(empty.x, empty.y, 10); // empty focus
+          p.noStroke(); p.fill(150, 218, 182); p.textSize(12);
+          p.textAlign(p.CENTER, p.BOTTOM);
+          p.text(`a·e = ${c.toFixed(3)} AU  (${(body.e * 100).toFixed(1)}% off-centre)`,
+            (sun.x + centre.x) / 2, (sun.y + centre.y) / 2 - 6);
+        }
+      };
+    }, host);
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-orbit]').forEach(mount);
+</script>
+
+<style>
+  .orbitlab {
+    margin: 2rem 0; border: 1px solid var(--rule); border-radius: 10px;
+    overflow: hidden; background: #121216;
+  }
+  .orbit-canvas { line-height: 0; }
+  .orbit-readout {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem;
+    padding: 0.7rem 1rem; background: #1b1b20;
+    font-family: 'Helvetica Neue', Arial, sans-serif; color: #d8d6cf;
+    border-top: 1px solid #2a2a31;
+  }
+  .orbit-readout .metric { display: inline-flex; flex-direction: column; line-height: 1.15; }
+  .orbit-readout .metric b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+  .orbit-readout .metric small { font-size: 0.7rem; color: #93908a; text-transform: uppercase; letter-spacing: 0.04em; }
+  .verdict { margin-left: auto; padding: 0.3rem 0.7rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+  .verdict.good { background: rgba(70,170,90,0.18); color: #6fcf86; }
+  .verdict.meh  { background: rgba(220,170,60,0.18); color: #e6b54a; }
+  .verdict.bad  { background: rgba(224,80,60,0.2);   color: #ff7a66; }
+  .orbitlab figcaption {
+    display: flex; flex-wrap: wrap; gap: 1.1rem; align-items: center;
+    padding: 0.75rem 1rem; background: #16161a;
+    font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 0.85rem; color: #cfcdc6;
+  }
+  .orbitlab label { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; }
+  .orbitlab select { background: #24242b; color: #e8e6e0; border: 1px solid #34343c; border-radius: 5px; padding: 0.2rem 0.4rem; }
+  .orbitlab input[type='range'] { accent-color: var(--accent); }
+</style>

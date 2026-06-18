@@ -1,0 +1,49 @@
+---
+import { getCollection } from 'astro:content';
+import Layout from '../layouts/Layout.astro';
+
+const posts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+---
+
+<Layout title="The Renaissance Notebook" description="Exploring, learning, and documenting in the open.">
+  <section class="intro">
+    <h1>The Renaissance Notebook</h1>
+    <p>One curious person, holding ideas up to the light. Science, literature,
+      philosophy, data, music — and the occasional thing you can poke at.</p>
+  </section>
+
+  <ul class="post-list">
+    {posts.map((post) => (
+      <li>
+        <a href={`/posts/${post.id}/`}>
+          <span class="post-title">{post.data.title}</span>
+          <time datetime={post.data.pubDate.toISOString()}>
+            {post.data.pubDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+          </time>
+        </a>
+        {post.data.description && <p class="post-desc">{post.data.description}</p>}
+      </li>
+    ))}
+  </ul>
+
+  {posts.length === 0 && (
+    <p><em>No published posts yet. Drop a Markdown file into <code>posts/</code> to begin.</em></p>
+  )}
+</Layout>
+
+<style>
+  .intro { margin: 1.5rem 0 2.5rem; }
+  .intro p { color: var(--muted); }
+  .post-list { list-style: none; padding: 0; margin: 0; }
+  .post-list li { padding: 1.25rem 0; border-bottom: 1px solid var(--rule); }
+  .post-list a {
+    display: flex; justify-content: space-between; align-items: baseline;
+    gap: 1rem; text-decoration: none; color: var(--ink);
+  }
+  .post-title { font-weight: 600; font-size: 1.25rem; }
+  .post-list a:hover .post-title { color: var(--accent); }
+  time { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+  .post-desc { margin: 0.35rem 0 0; color: var(--muted); font-size: 1rem; }
+</style>
