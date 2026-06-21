@@ -11,5 +11,7 @@ node_modules/
 .DS_Store
 # Obsidian vault config (private)
 .obsidian/
+# Claude Code local state
+.claude/
 # drafts live at the vault root; only files moved into posts/ get published
 /*.md

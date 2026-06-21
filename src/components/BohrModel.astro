@@ -1,0 +1,270 @@
+---
+// Bohr Model — the "solar system" picture of the atom: a nucleus with
+// electrons in discrete shells (2, 8, 8 filling), orbiting at fixed radii.
+// It's wrong (electrons aren't tiny planets, shells aren't really rings) but
+// it's the picture that explains why sodium wants to lose one electron and
+// chlorine wants to gain one — which is the whole point of putting it here.
+//
+// Drop <BohrModel element="sodium" /> into any .mdx post. Multiple instances
+// per page are fine; each mounts independently.
+interface Props {
+  element?: 'hydrogen' | 'carbon' | 'oxygen' | 'sodium' | 'chlorine';
+  height?: number;
+}
+const { element = 'sodium', height = 420 } = Astro.props;
+const id = 'bohr-' + Math.random().toString(36).slice(2, 9);
+---
+
+<figure class="bohrmodel" data-bohr data-element={element} data-h={height}>
+  <div class="bohr-canvas" id={id}></div>
+
+  <div class="bohr-readout" data-readout>
+    <span class="metric"><b data-name>—</b><small>element</small></span>
+    <span class="metric"><b data-symbol>—</b><small>symbol</small></span>
+    <span class="metric"><b data-z>—</b><small>atomic number</small></span>
+    <span class="metric"><b data-electrons>—</b><small>electrons</small></span>
+    <span class="charge" data-charge>0</span>
+  </div>
+
+  <figcaption>
+    <label>Element
+      <select data-element-select>
+        <option value="hydrogen">Hydrogen</option>
+        <option value="carbon">Carbon</option>
+        <option value="oxygen">Oxygen</option>
+        <option value="sodium">Sodium</option>
+        <option value="chlorine">Chlorine</option>
+      </select>
+    </label>
+    <button type="button" data-ionize>Ionize</button>
+    <button type="button" data-reset>Reset</button>
+    <span class="hint">This is the Bohr model — electrons confined to discrete shells, not the smear quantum mechanics actually predicts. Click the outermost electron, or hit Ionize, to knock one loose.</span>
+  </figcaption>
+</figure>
+
+<script>
+  import p5 from 'p5';
+
+  type ElementDef = {
+    name: string; symbol: string; z: number; shells: number[]; color: string;
+  };
+
+  const ELEMENTS: Record<string, ElementDef> = {
+    hydrogen: { name: 'Hydrogen', symbol: 'H', z: 1, shells: [1], color: '#6cb6ff' },
+    carbon:   { name: 'Carbon',   symbol: 'C', z: 6, shells: [2, 4], color: '#cfcdc6' },
+    oxygen:   { name: 'Oxygen',   symbol: 'O', z: 8, shells: [2, 6], color: '#e2725b' },
+    sodium:   { name: 'Sodium',   symbol: 'Na', z: 11, shells: [2, 8, 1], color: '#e8c97a' },
+    chlorine: { name: 'Chlorine', symbol: 'Cl', z: 17, shells: [2, 8, 7], color: '#7fd1a0' },
+  };
+
+  type Electron = {
+    shell: number;       // shell index (0 = innermost)
+    angle: number;        // current angle, radians
+    speed: number;        // radians/frame
+    leaving?: boolean;    // mid-ionization animation
+    lx?: number; ly?: number; // current position while flying off (px, atom-centred)
+    vx?: number; vy?: number;
+  };
+
+  function buildElectrons(shells: number[]): Electron[] {
+    const out: Electron[] = [];
+    shells.forEach((count, shell) => {
+      for (let i = 0; i < count; i++) {
+        out.push({
+          shell,
+          angle: (2 * Math.PI * i) / count + shell * 0.4,
+          speed: 0.012 / (shell + 1.4),
+        });
+      }
+    });
+    return out;
+  }
+
+  function mount(fig: HTMLElement) {
+    const host = fig.querySelector('.bohr-canvas') as HTMLElement;
+    const h = parseInt(fig.dataset.h || '420', 10);
+    const sel = fig.querySelector('[data-element-select]') as HTMLSelectElement;
+    const ionizeBtn = fig.querySelector('[data-ionize]') as HTMLButtonElement;
+    const resetBtn = fig.querySelector('[data-reset]') as HTMLButtonElement;
+    const nameEl = fig.querySelector('[data-name]') as HTMLElement;
+    const symbolEl = fig.querySelector('[data-symbol]') as HTMLElement;
+    const zEl = fig.querySelector('[data-z]') as HTMLElement;
+    const electronsEl = fig.querySelector('[data-electrons]') as HTMLElement;
+    const chargeEl = fig.querySelector('[data-charge]') as HTMLElement;
+
+    sel.value = fig.dataset.element || 'sodium';
+
+    let def = ELEMENTS[sel.value];
+    let electrons: Electron[] = buildElectrons(def.shells);
+    let charge = 0;
+    const shellGap = 34;
+    const baseRadius = 30;
+
+    function radiusFor(shell: number) {
+      return baseRadius + shell * shellGap;
+    }
+
+    function refreshReadout() {
+      nameEl.textContent = def.name;
+      symbolEl.textContent = def.symbol;
+      zEl.textContent = String(def.z);
+      const liveCount = electrons.filter((e) => !e.leaving).length;
+      electronsEl.textContent = String(liveCount);
+      const sign = charge > 0 ? '+' : charge < 0 ? '−' : '';
+      chargeEl.textContent = charge === 0 ? '0' : `${sign}${Math.abs(charge)}`;
+      chargeEl.className = 'charge' + (charge > 0 ? ' positive' : charge < 0 ? ' negative' : '');
+    }
+
+    function setElement(key: string) {
+      def = ELEMENTS[key];
+      electrons = buildElectrons(def.shells);
+      charge = 0;
+      refreshReadout();
+    }
+    sel.addEventListener('change', () => setElement(sel.value));
+    resetBtn.addEventListener('click', () => setElement(sel.value));
+
+    function ionizeOne(p: any) {
+      // Find the outermost shell that still has a non-leaving electron.
+      const live = electrons.filter((e) => !e.leaving);
+      if (live.length === 0) return;
+      const maxShell = Math.max(...live.map((e) => e.shell));
+      const candidates = live.filter((e) => e.shell === maxShell);
+      const victim = candidates[Math.floor(Math.random() * candidates.length)];
+      const r = radiusFor(victim.shell);
+      const x = r * Math.cos(victim.angle);
+      const y = r * Math.sin(victim.angle);
+      const speedOut = 3.2 + Math.random() * 1.2;
+      victim.leaving = true;
+      victim.lx = x;
+      victim.ly = y;
+      victim.vx = Math.cos(victim.angle) * speedOut;
+      victim.vy = Math.sin(victim.angle) * speedOut;
+      charge += 1;
+      refreshReadout();
+    }
+    ionizeBtn.addEventListener('click', () => ionizeOne(sketchRef));
+
+    let sketchRef: any;
+    new p5((p: any) => {
+      sketchRef = p;
+
+      p.setup = () => {
+        p.createCanvas(host.clientWidth || 640, h);
+        refreshReadout();
+      };
+      p.windowResized = () => { p.resizeCanvas(host.clientWidth || 640, h); };
+
+      p.mousePressed = () => {
+        if (p.mouseX < 0 || p.mouseX > p.width || p.mouseY < 0 || p.mouseY > p.height) return;
+        const cx = p.width / 2, cy = p.height / 2;
+        const mx = p.mouseX - cx, my = p.mouseY - cy;
+        const live = electrons.filter((e) => !e.leaving);
+        if (live.length === 0) return;
+        const maxShell = Math.max(...live.map((e) => e.shell));
+        for (const e of live) {
+          if (e.shell !== maxShell) continue;
+          const r = radiusFor(e.shell);
+          const ex = r * Math.cos(e.angle), ey = r * Math.sin(e.angle);
+          if (Math.hypot(mx - ex, my - ey) < 12) {
+            ionizeOne(p);
+            return;
+          }
+        }
+      };
+
+      p.draw = () => {
+        p.background(18, 18, 22);
+        p.translate(p.width / 2, p.height / 2);
+
+        // Shells
+        p.noFill();
+        p.stroke(70, 70, 80);
+        p.strokeWeight(1);
+        for (let s = 0; s < def.shells.length; s++) {
+          p.circle(0, 0, radiusFor(s) * 2);
+        }
+
+        // Nucleus
+        p.noStroke();
+        p.fill(255, 209, 92);
+        p.circle(0, 0, 26);
+        p.fill(20, 20, 24);
+        p.textSize(11);
+        p.textStyle(p.BOLD);
+        p.textAlign(p.CENTER, p.CENTER);
+        p.text(def.symbol, 0, 0);
+        p.textStyle(p.NORMAL);
+        p.noFill();
+        p.fill(150, 148, 140);
+        p.textSize(10);
+        p.textAlign(p.CENTER, p.TOP);
+        p.text(`Z=${def.z}`, 0, 17);
+
+        // Electrons
+        for (const e of electrons) {
+          if (e.leaving) {
+            e.lx = (e.lx ?? 0) + (e.vx ?? 0) * 6;
+            e.ly = (e.ly ?? 0) + (e.vy ?? 0) * 6;
+            p.noStroke();
+            p.fill(255, 122, 102, 220);
+            p.circle(e.lx, e.ly, 8);
+            continue;
+          }
+          e.angle += e.speed;
+          const r = radiusFor(e.shell);
+          const x = r * Math.cos(e.angle);
+          const y = r * Math.sin(e.angle);
+          p.noStroke();
+          p.fill(108, 182, 255);
+          p.circle(x, y, 9);
+        }
+
+        // Drop electrons that have flown off-canvas so the array stays lean.
+        electrons = electrons.filter((e) => {
+          if (!e.leaving) return true;
+          const x = (e.lx ?? 0), y = (e.ly ?? 0);
+          return Math.abs(x) < p.width && Math.abs(y) < p.height;
+        });
+      };
+    }, host);
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-bohr]').forEach(mount);
+</script>
+
+<style>
+  .bohrmodel {
+    margin: 2rem 0; border: 1px solid var(--rule); border-radius: 10px;
+    overflow: hidden; background: #121216;
+  }
+  .bohr-canvas { line-height: 0; cursor: pointer; }
+  .bohr-readout {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem;
+    padding: 0.7rem 1rem; background: #1b1b20;
+    font-family: var(--ui), 'Helvetica Neue', Arial, sans-serif; color: #d8d6cf;
+    border-top: 1px solid #2a2a31;
+  }
+  .bohr-readout .metric { display: inline-flex; flex-direction: column; line-height: 1.15; }
+  .bohr-readout .metric b { font-size: 1.15rem; font-variant-numeric: tabular-nums; font-family: var(--mono), monospace; }
+  .bohr-readout .metric small { font-size: 0.7rem; color: #93908a; text-transform: uppercase; letter-spacing: 0.04em; }
+  .charge {
+    margin-left: auto; padding: 0.3rem 0.7rem; border-radius: 999px; font-size: 0.95rem;
+    font-weight: 600; font-family: var(--mono), monospace; background: rgba(150,150,160,0.18); color: #cfcdc6;
+  }
+  .charge.positive { background: rgba(224,80,60,0.2); color: #ff7a66; }
+  .charge.negative { background: rgba(108,182,255,0.18); color: #6cb6ff; }
+  .bohrmodel figcaption {
+    display: flex; flex-wrap: wrap; gap: 1.1rem; align-items: center;
+    padding: 0.75rem 1rem; background: #16161a;
+    font-family: var(--ui), 'Helvetica Neue', Arial, sans-serif; font-size: 0.85rem; color: #cfcdc6;
+  }
+  .bohrmodel label { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; }
+  .bohrmodel select { background: #24242b; color: #e8e6e0; border: 1px solid #34343c; border-radius: 5px; padding: 0.2rem 0.4rem; }
+  .bohrmodel button {
+    background: #24242b; color: #e8e6e0; border: 1px solid #34343c; border-radius: 5px;
+    padding: 0.3rem 0.7rem; cursor: pointer; font-family: var(--ui), inherit; font-size: 0.85rem;
+  }
+  .bohrmodel button:hover { border-color: var(--accent); color: var(--accent); }
+  .bohrmodel .hint { flex-basis: 100%; color: #93908a; font-size: 0.8rem; }
+</style>

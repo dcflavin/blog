@@ -1,91 +1,364 @@
 ---
-interface Props {
+// Wrong Models Only — base layout / design system.
+//
+// Provides the newspaper-broadsheet look (fonts, colour tokens, shared
+// interaction classes) plus two header treatments:
+//   variant="full"     → the big centred masthead used on the home page
+//   variant="compact"  → the slim sticky bar used on articles & inner pages
+//
+// Shared CSS variables and `gt-*` helper classes are global, so any page or
+// component can use them:
+//   colours : --ink --paper --paper-2 --rule --muted --accent --accent-news
+//   fonts   : --serif (Newsreader) --mono (IBM Plex Mono) --ui (Space Grotesk)
+//   classes : gt-link gt-nav gt-row gt-rowtitle gt-card gt-drop (drop cap)
+//             gt-range (styled slider)  +  gtFade keyframe animation
+export interface Props {
   title: string;
   description?: string;
+  variant?: 'full' | 'compact';
+  /** small section label shown next to the wordmark in compact mode */
+  section?: string;
 }
-const { title, description } = Astro.props;
+
+const { title, description, variant = 'compact', section } = Astro.props;
+
+const today = new Date().toLocaleDateString('en-US', {
+  weekday: 'long',
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+});
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     {description && <meta name="description" content={description} />}
     <title>{title}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    />
   </head>
   <body>
-    <header class="site-header">
-      <a href="/" class="site-title">The Renaissance Notebook</a>
-      <nav>
-        <a href="/">Posts</a>
-      </nav>
-    </header>
-    <main>
+    {
+      variant === 'full' ? (
+        <header class="wmo-masthead">
+          <div class="wmo-shell">
+            <div class="wmo-dateline">
+              <span>{today}</span>
+              <span class="wmo-dateline-right">
+                <a class="gt-link gt-nav" href="/about">About</a>
+                <a class="gt-link gt-nav" href="/about">Résumé</a>
+              </span>
+            </div>
+            <div class="wmo-brand">
+              <a class="gt-link wmo-wordmark" href="/">Wrong Models Only</a>
+              <div class="wmo-tagline">All models are wrong. Some are interesting.</div>
+              <div class="wmo-byline">
+                Edited &amp; built by Daniel Flavin · Data scientist &amp; science writer
+              </div>
+            </div>
+            <nav class="wmo-nav-rule">
+              <a class="gt-link gt-nav" href="/">Writing</a>
+              <a class="gt-link gt-nav" href="/projects">Projects</a>
+              <a class="gt-link gt-nav" href="/about">About</a>
+            </nav>
+          </div>
+        </header>
+      ) : (
+        <header class="wmo-bar">
+          <div class="wmo-bar-inner">
+            <div class="wmo-bar-left">
+              <a class="gt-link wmo-bar-wordmark" href="/">Wrong Models Only</a>
+              {section && <span class="wmo-bar-section">{section}</span>}
+            </div>
+            <nav class="wmo-bar-nav">
+              <a class="gt-link gt-nav" href="/">← Writing</a>
+              <a class="gt-link gt-nav" href="/projects">Projects</a>
+              <a class="gt-link gt-nav" href="/about">About</a>
+            </nav>
+          </div>
+        </header>
+      )
+    }
+
+    <main class="wmo-main">
       <slot />
     </main>
-    <footer class="site-footer">
-      <p>Written in the open · built with Astro</p>
+
+    <footer class="wmo-footer">
+      <div class="wmo-shell wmo-footer-inner">
+        <span>Wrong Models Only — a one-person paper by Daniel Flavin.</span>
+        <span>All models are wrong. Some are interesting. · Built with Astro.</span>
+      </div>
     </footer>
 
     <style is:global>
-      :root {
-        --ink: #1a1a1a;
-        --paper: #fdfcf9;
-        --accent: #c0392b;
-        --muted: #6b6b6b;
-        --rule: #e6e3da;
-        --measure: 42rem;
-      }
-      * { box-sizing: border-box; }
-      html { color-scheme: light dark; }
+      html,
       body {
         margin: 0;
+        padding: 0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #1b1a16;
+        --paper: #f6f3ea;
+        --paper-2: #fcfaf3;
+        --rule: #d9d2c2;
+        --muted: #6b6454;
+        --accent: #1e4e8c;
+        --accent-news: #b0271e;
+        --ink-dark: #14130e;
+        --paper-dim: rgba(244, 240, 231, 0.64);
+        --grid-line: rgba(26, 24, 18, 0.05);
+        --serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+        --mono: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+        --ui: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+        --ease: cubic-bezier(0.4, 0, 0.2, 1);
+        --shell: 1120px;
+      }
+      body {
         background: var(--paper);
         color: var(--ink);
-        font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
-        font-size: 1.125rem;
-        line-height: 1.7;
+        font-family: var(--serif);
         -webkit-font-smoothing: antialiased;
       }
-      main { max-width: var(--measure); margin: 0 auto; padding: 1rem 1.25rem 4rem; }
-      .site-header {
-        max-width: var(--measure);
+
+      .wmo-shell {
+        max-width: var(--shell);
         margin: 0 auto;
-        padding: 1.5rem 1.25rem 1rem;
+        padding: 0 36px;
+      }
+      .wmo-main {
+        min-height: 50vh;
+        animation: gtFade 340ms var(--ease);
+      }
+
+      /* ---------- shared interaction helpers ---------- */
+      @keyframes gtFade {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .gt-link {
+        cursor: pointer;
+        text-decoration: none;
+        color: inherit;
+        transition: color 150ms var(--ease);
+      }
+      .gt-nav:hover {
+        color: var(--accent);
+      }
+      .gt-rowtitle {
+        transition: color 160ms var(--ease);
+      }
+      .gt-row {
+        transition: background 160ms var(--ease);
+      }
+      .gt-row:hover .gt-rowtitle {
+        color: var(--accent);
+      }
+      .gt-card {
+        transition: transform 220ms var(--ease), box-shadow 220ms var(--ease),
+          border-color 220ms var(--ease);
+      }
+      .gt-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 30px rgba(20, 18, 12, 0.12);
+      }
+      .gt-drop::first-letter {
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: 3.2em;
+        line-height: 0.74;
+        float: left;
+        padding: 8px 9px 0 0;
+        color: var(--accent);
+      }
+      .gt-range {
+        -webkit-appearance: none;
+        appearance: none;
+        height: 4px;
+        border-radius: 3px;
+        background: var(--rule);
+        outline: none;
+      }
+      .gt-range::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--accent);
+        cursor: pointer;
+        border: 3px solid var(--paper-2);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      }
+      .gt-range::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--accent);
+        cursor: pointer;
+        border: 3px solid var(--paper-2);
+      }
+
+      /* ---------- full masthead (home) ---------- */
+      .wmo-dateline {
         display: flex;
-        align-items: baseline;
         justify-content: space-between;
+        align-items: center;
+        font-family: var(--ui);
+        font-size: 12px;
+        letter-spacing: 0.02em;
+        color: var(--muted);
+        padding: 14px 0;
         border-bottom: 1px solid var(--rule);
       }
-      .site-title {
-        font-weight: 700;
-        font-size: 1.15rem;
-        letter-spacing: 0.02em;
-        text-decoration: none;
+      .wmo-dateline-right {
+        display: flex;
+        gap: 18px;
+      }
+      .wmo-brand {
+        text-align: center;
+        padding: 26px 0 14px;
+      }
+      .wmo-wordmark {
+        display: inline-block;
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: 58px;
+        line-height: 0.9;
+        letter-spacing: -0.03em;
         color: var(--ink);
       }
-      nav a { color: var(--muted); text-decoration: none; font-size: 0.95rem; }
-      nav a:hover { color: var(--accent); }
-      a { color: var(--accent); }
-      h1, h2, h3 { font-family: 'Helvetica Neue', Arial, sans-serif; line-height: 1.25; }
-      h1 { font-size: 2rem; margin: 1.5rem 0 0.5rem; }
-      pre { overflow-x: auto; padding: 1rem; border-radius: 6px; font-size: 0.95rem; }
-      code { font-family: 'SF Mono', Menlo, Consolas, monospace; font-size: 0.9em; }
-      img { max-width: 100%; height: auto; }
-      .site-footer {
-        max-width: var(--measure);
-        margin: 0 auto;
-        padding: 2rem 1.25rem;
-        border-top: 1px solid var(--rule);
+      .wmo-tagline {
+        font-family: var(--serif);
+        font-style: italic;
+        font-size: 17px;
         color: var(--muted);
-        font-size: 0.85rem;
+        margin-top: 8px;
       }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --ink: #e8e6e0; --paper: #16161a; --accent: #ff6b5e;
-          --muted: #9a978f; --rule: #2c2c33;
+      .wmo-byline {
+        font-family: var(--ui);
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-top: 12px;
+      }
+      .wmo-nav-rule {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 26px;
+        font-family: var(--ui);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 12px 0;
+        border-top: 2px solid var(--ink);
+        border-bottom: 1px solid var(--ink);
+      }
+
+      /* ---------- compact bar (inner pages) ---------- */
+      .wmo-bar {
+        border-bottom: 1px solid var(--ink);
+        background: var(--paper-2);
+      }
+      .wmo-bar-inner {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 12px 32px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .wmo-bar-left {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+      }
+      .wmo-bar-wordmark {
+        font-family: var(--serif);
+        font-size: 21px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+      .wmo-bar-section {
+        font-family: var(--ui);
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .wmo-bar-nav {
+        display: flex;
+        gap: 22px;
+        font-family: var(--ui);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      /* ---------- footer ---------- */
+      .wmo-footer {
+        border-top: 1px solid var(--rule);
+        background: var(--paper-2);
+        margin-top: 48px;
+      }
+      .wmo-footer-inner {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding-top: 22px;
+        padding-bottom: 22px;
+        font-family: var(--ui);
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      img {
+        max-width: 100%;
+        height: auto;
+      }
+
+      /* ---------- responsive ---------- */
+      @media (max-width: 760px) {
+        [style*='grid-template-columns'] {
+          grid-template-columns: 1fr !important;
+        }
+        [style*='column-count:2'] {
+          column-count: 1 !important;
+        }
+      }
+      @media (max-width: 600px) {
+        .wmo-wordmark {
+          font-size: 36px;
+        }
+      }
+      @media (max-width: 480px) {
+        .wmo-shell {
+          padding: 0 18px;
+        }
+        .wmo-bar-inner {
+          padding: 12px 18px;
         }
       }
     </style>

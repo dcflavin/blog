@@ -1,0 +1,316 @@
+---
+// Lewis Structures — the model that shows only the outermost (valence)
+// electrons, never the full electron count. That's the whole trick: drop
+// the inner shells and bonding becomes obvious (two H's snapping onto an
+// O with two lone pairs left over).
+//
+// Drop <LewisStructure /> into any .mdx post. Multiple instances per page
+// are fine; each mounts independently.
+interface Props {
+  mode?: 'atom' | 'molecule';
+  element?: 'H' | 'C' | 'N' | 'O' | 'Na' | 'Cl';
+  molecule?: 'water' | 'methane';
+}
+const { mode = 'atom', element = 'Na', molecule = 'water' } = Astro.props;
+const id = 'lewis-' + Math.random().toString(36).slice(2, 9);
+---
+
+<figure class="lewis" data-lewis data-mode={mode} data-element={element} data-molecule={molecule}>
+  <div class="lewis-stage" id={id}>
+    <svg viewBox="0 0 360 280" data-svg></svg>
+  </div>
+
+  <div class="lewis-readout" data-readout>
+    <span class="metric"><b data-valence>—</b><small>valence electrons shown</small></span>
+    <span class="metric"><b data-total>—</b><small>actual electrons (Z)</small></span>
+    <span class="note" data-note>—</span>
+  </div>
+
+  <figcaption>
+    <div class="lewis-controls" data-atom-controls>
+      <label>Element
+        <select data-element-select>
+          <option value="H">Hydrogen (H)</option>
+          <option value="C">Carbon (C)</option>
+          <option value="N">Nitrogen (N)</option>
+          <option value="O">Oxygen (O)</option>
+          <option value="Na">Sodium (Na)</option>
+          <option value="Cl">Chlorine (Cl)</option>
+        </select>
+      </label>
+    </div>
+    <div class="lewis-controls" data-molecule-controls hidden>
+      <label>Molecule
+        <select data-molecule-select>
+          <option value="water">Water (H₂O)</option>
+          <option value="methane">Methane (CH₄)</option>
+        </select>
+      </label>
+    </div>
+    <div class="lewis-tabs" role="tablist">
+      <button type="button" data-mode-btn="atom" aria-pressed="true">Single atom</button>
+      <button type="button" data-mode-btn="molecule" aria-pressed="false">Molecule</button>
+    </div>
+    <p class="lewis-caption">Lewis structures deliberately show only the outer (valence) electrons, which is what makes bonding easy to see.</p>
+  </figcaption>
+</figure>
+
+<script>
+  type ElSym = 'H' | 'C' | 'N' | 'O' | 'Na' | 'Cl';
+
+  // Valence electrons (what Lewis dots show) vs. Z, the true total electron
+  // count (what the dots deliberately omit).
+  const VALENCE: Record<ElSym, number> = { H: 1, C: 4, N: 5, O: 6, Na: 1, Cl: 7 };
+  const Z: Record<ElSym, number> = { H: 1, C: 6, N: 7, O: 8, Na: 11, Cl: 17 };
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}) {
+    const e = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+    return e;
+  }
+
+  // Place dots around the four sides of a centred symbol, one per side
+  // before doubling up — the standard Lewis convention.
+  const SIDES: { dx: number; dy: number; pairDx: number; pairDy: number }[] = [
+    { dx: 0, dy: -1, pairDx: 1, pairDy: 0 },  // top
+    { dx: 1, dy: 0, pairDx: 0, pairDy: 1 },   // right
+    { dx: 0, dy: 1, pairDx: 1, pairDy: 0 },   // bottom
+    { dx: -1, dy: 0, pairDx: 0, pairDy: 1 },  // left
+  ];
+
+  function drawAtomDots(svg: SVGSVGElement, cx: number, cy: number, radius: number, count: number, dotR: number, color: string) {
+    // Distribute electrons across 4 sides, one each before pairing (max 2 per side = 8 total).
+    const perSide = [0, 0, 0, 0];
+    for (let i = 0; i < Math.min(count, 4); i++) perSide[i] = 1;
+    for (let i = 4; i < Math.min(count, 8); i++) perSide[i - 4] = 2;
+    perSide.forEach((n, idx) => {
+      const s = SIDES[idx];
+      const baseX = cx + s.dx * radius;
+      const baseY = cy + s.dy * radius;
+      if (n === 1) {
+        svg.appendChild(el('circle', { cx: baseX, cy: baseY, r: dotR, fill: color }));
+      } else if (n === 2) {
+        const spread = dotR * 1.6;
+        const x1 = baseX - s.pairDx * spread;
+        const y1 = baseY - s.pairDy * spread;
+        const x2 = baseX + s.pairDx * spread;
+        const y2 = baseY + s.pairDy * spread;
+        svg.appendChild(el('circle', { cx: x1, cy: y1, r: dotR, fill: color }));
+        svg.appendChild(el('circle', { cx: x2, cy: y2, r: dotR, fill: color }));
+      }
+    });
+  }
+
+  function renderAtom(svg: SVGSVGElement, symbol: ElSym, inkColor: string, accentColor: string) {
+    svg.innerHTML = '';
+    const cx = 180, cy = 140;
+    svg.appendChild(el('text', {
+      x: cx, y: cy, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+      class: 'lewis-symbol', fill: inkColor,
+    })).textContent = symbol;
+    drawAtomDots(svg, cx, cy, 58, VALENCE[symbol], 7, accentColor);
+  }
+
+  function renderWater(svg: SVGSVGElement, inkColor: string, accentColor: string, ruleColor: string) {
+    svg.innerHTML = '';
+    const oX = 180, oY = 150;
+    const hL = { x: 95, y: 90 };
+    const hR = { x: 265, y: 90 };
+
+    // Bonds: shared pairs drawn as lines between O and each H.
+    svg.appendChild(el('line', { x1: oX, y1: oY, x2: hL.x, y2: hL.y, stroke: accentColor, 'stroke-width': 4, 'stroke-linecap': 'round' }));
+    svg.appendChild(el('line', { x1: oX, y1: oY, x2: hR.x, y2: hR.y, stroke: accentColor, 'stroke-width': 4, 'stroke-linecap': 'round' }));
+
+    // O symbol
+    svg.appendChild(el('text', { x: oX, y: oY, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'lewis-symbol small', fill: inkColor })).textContent = 'O';
+    // Two H symbols
+    svg.appendChild(el('text', { x: hL.x, y: hL.y, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'lewis-symbol-h', fill: inkColor })).textContent = 'H';
+    svg.appendChild(el('text', { x: hR.x, y: hR.y, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'lewis-symbol-h', fill: inkColor })).textContent = 'H';
+
+    // Two lone pairs on O: top and bottom-ish, away from the bonds.
+    const lp1 = { x: oX, y: oY - 50 };
+    const lp2 = { x: oX, y: oY + 50 };
+    [lp1, lp2].forEach((p) => {
+      svg.appendChild(el('circle', { cx: p.x - 6, cy: p.y, r: 6, fill: ruleColor === 'auto' ? inkColor : inkColor }));
+      svg.appendChild(el('circle', { cx: p.x + 6, cy: p.y, r: 6, fill: inkColor }));
+    });
+
+    svg.appendChild(el('text', {
+      x: oX, y: 250, 'text-anchor': 'middle', class: 'lewis-label', fill: inkColor,
+    })).textContent = 'O has 6 valence electrons, needs 2 more — bonds with two H’s, keeps 2 lone pairs.';
+  }
+
+  function renderMethane(svg: SVGSVGElement, inkColor: string, accentColor: string) {
+    svg.innerHTML = '';
+    const cX = 180, cY = 150;
+    const positions = [
+      { x: 180, y: 55 },
+      { x: 290, y: 110 },
+      { x: 270, y: 220 },
+      { x: 90, y: 220 },
+    ];
+    positions.forEach((p) => {
+      svg.appendChild(el('line', { x1: cX, y1: cY, x2: p.x, y2: p.y, stroke: accentColor, 'stroke-width': 4, 'stroke-linecap': 'round' }));
+    });
+    svg.appendChild(el('text', { x: cX, y: cY, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'lewis-symbol small', fill: inkColor })).textContent = 'C';
+    positions.forEach((p) => {
+      svg.appendChild(el('text', { x: p.x, y: p.y, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'lewis-symbol-h', fill: inkColor })).textContent = 'H';
+    });
+    svg.appendChild(el('text', {
+      x: cX, y: 255, 'text-anchor': 'middle', class: 'lewis-label', fill: inkColor,
+    })).textContent = 'C has 4 valence electrons and forms four single bonds, one to each H.';
+  }
+
+  function mount(fig: HTMLElement) {
+    const svg = fig.querySelector('[data-svg]') as SVGSVGElement;
+    const elementSel = fig.querySelector('[data-element-select]') as HTMLSelectElement;
+    const moleculeSel = fig.querySelector('[data-molecule-select]') as HTMLSelectElement;
+    const atomControls = fig.querySelector('[data-atom-controls]') as HTMLElement;
+    const moleculeControls = fig.querySelector('[data-molecule-controls]') as HTMLElement;
+    const modeBtns = fig.querySelectorAll<HTMLButtonElement>('[data-mode-btn]');
+    const valenceEl = fig.querySelector('[data-valence]') as HTMLElement;
+    const totalEl = fig.querySelector('[data-total]') as HTMLElement;
+    const noteEl = fig.querySelector('[data-note]') as HTMLElement;
+
+    const styles = getComputedStyle(fig);
+    const inkColor = styles.getPropertyValue('--ink').trim() || '#1b1a16';
+    const accentColor = styles.getPropertyValue('--accent').trim() || '#1e4e8c';
+    const ruleColor = styles.getPropertyValue('--rule').trim() || '#d9d2c2';
+
+    elementSel.value = (fig.dataset.element as ElSym) || 'Na';
+    moleculeSel.value = fig.dataset.molecule || 'water';
+    let mode = (fig.dataset.mode as 'atom' | 'molecule') || 'atom';
+
+    function setMode(next: 'atom' | 'molecule') {
+      mode = next;
+      atomControls.hidden = mode !== 'atom';
+      moleculeControls.hidden = mode !== 'molecule';
+      modeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modeBtn === mode)));
+      render();
+    }
+
+    function render() {
+      if (mode === 'atom') {
+        const symbol = elementSel.value as ElSym;
+        renderAtom(svg, symbol, inkColor, accentColor);
+        valenceEl.textContent = String(VALENCE[symbol]);
+        totalEl.textContent = String(Z[symbol]);
+        noteEl.textContent = `The dots show ${VALENCE[symbol]} electron${VALENCE[symbol] === 1 ? '' : 's'} — ${symbol} actually has ${Z[symbol]}.`;
+      } else if (moleculeSel.value === 'water') {
+        renderWater(svg, inkColor, accentColor, ruleColor);
+        valenceEl.textContent = '8';
+        totalEl.textContent = '10';
+        noteEl.textContent = 'H₂O: 2 bonding pairs + 2 lone pairs around O = 8 valence electrons shown (10 total electrons in the molecule).';
+      } else {
+        renderMethane(svg, inkColor, accentColor);
+        valenceEl.textContent = '8';
+        totalEl.textContent = '10';
+        noteEl.textContent = 'CH₄: 4 bonding pairs around C = 8 valence electrons shown (10 total electrons in the molecule).';
+      }
+    }
+
+    elementSel.addEventListener('change', render);
+    moleculeSel.addEventListener('change', render);
+    modeBtns.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.modeBtn as 'atom' | 'molecule')));
+
+    setMode(mode);
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-lewis]').forEach(mount);
+</script>
+
+<style>
+  .lewis {
+    margin: 2rem 0;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--paper-2);
+  }
+  .lewis-stage {
+    line-height: 0;
+    background: var(--paper-2);
+  }
+  .lewis-stage svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .lewis-symbol {
+    font-family: var(--serif);
+    font-size: 3.6rem;
+    font-weight: 600;
+  }
+  .lewis-symbol.small {
+    font-size: 2.6rem;
+  }
+  .lewis-symbol-h {
+    font-family: var(--serif);
+    font-size: 1.8rem;
+    font-weight: 600;
+  }
+  .lewis-label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+  }
+  .lewis-readout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 0.7rem 1rem;
+    background: var(--paper);
+    font-family: var(--mono);
+    color: var(--ink);
+    border-top: 1px solid var(--rule);
+  }
+  .lewis-readout .metric { display: inline-flex; flex-direction: column; line-height: 1.15; }
+  .lewis-readout .metric b { font-size: 1.15rem; font-variant-numeric: tabular-nums; color: var(--accent); }
+  .lewis-readout .metric small { font-size: 0.65rem; color: var(--ink); opacity: 0.6; text-transform: uppercase; letter-spacing: 0.04em; }
+  .lewis-readout .note { font-size: 0.8rem; opacity: 0.85; }
+  .lewis figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    background: var(--paper-2);
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--ink);
+    border-top: 1px solid var(--rule);
+  }
+  .lewis-controls { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .lewis label { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; }
+  .lewis select {
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    padding: 0.2rem 0.4rem;
+    font-family: var(--mono);
+  }
+  .lewis-tabs { display: inline-flex; gap: 0.3rem; margin-left: auto; }
+  .lewis-tabs button {
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    padding: 0.25rem 0.7rem;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .lewis-tabs button[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--paper-2);
+    border-color: var(--accent);
+  }
+  .lewis-caption {
+    flex-basis: 100%;
+    margin: 0.3rem 0 0;
+    font-style: italic;
+    opacity: 0.85;
+  }
+</style>

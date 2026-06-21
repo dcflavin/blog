@@ -11,6 +11,23 @@ const posts = defineCollection({
     description: z.string().optional(),
     pubDate: z.coerce.date(),
     draft: z.boolean().default(false),
+    // --- Wrong Models Only newspaper design fields (all optional) ---
+    // A short italic standfirst shown under the headline.
+    dek: z.string().optional(),
+    // Section/beat, e.g. "Probability", "Climate", "Methods". Drives the
+    // red kicker label and section grouping.
+    category: z.string().default('Notebook'),
+    // The kind of piece, e.g. "Interactive", "Data deep-dive", "Explainer".
+    kind: z.string().optional(),
+    // Estimated read time, e.g. "8 min".
+    readTime: z.string().optional(),
+    // Tags shown in the "Filed under" row.
+    tags: z.array(z.string()).default([]),
+    // Mark the single lead story on the broadsheet home page.
+    featured: z.boolean().default(false),
+    // The thread/spiral this piece belongs to (ties first-pass -> deep dive ->
+    // project together), e.g. "Ocean heat".
+    thread: z.string().optional(),
   }),
 });
 

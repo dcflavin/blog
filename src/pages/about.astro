@@ -1,0 +1,101 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const beats = [
+  { name: 'Probability & statistics', count: 12 },
+  { name: 'Climate & the ocean', count: 8 },
+  { name: 'Cities & transit', count: 6 },
+  { name: 'Ecology & counting', count: 5 },
+  { name: 'Methods & pitfalls', count: 9 },
+];
+
+const tools = [
+  'Python', 'PyTorch', 'XGBoost', 'DuckDB', 'dbt', 'pandas',
+  'SQL', 'React', 'D3', 'Observable', 'Parquet', 'Git',
+];
+---
+
+<Layout title="About · Wrong Models Only" description="About Daniel Flavin, editor of Wrong Models Only." variant="compact" section="About">
+  <div class="wmo-shell">
+    <div style="text-align:center;border-bottom:2px solid var(--ink);padding-bottom:22px;margin-bottom:36px">
+      <div style="font-family:var(--ui);font-size:12px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent-news);margin-bottom:10px">The masthead</div>
+      <h1 style="font-size:58px;line-height:0.95;letter-spacing:-0.03em;font-weight:600;margin:0">About the editor</h1>
+    </div>
+
+    <section style="display:grid;grid-template-columns:300px 1fr;gap:46px;align-items:start;padding-bottom:40px;border-bottom:1px solid var(--rule);margin-bottom:8px">
+      <div>
+        <div style="width:300px;height:360px;display:flex;align-items:center;justify-content:center;border:1px solid var(--rule);background:var(--paper-2);font-family:var(--ui);font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em">
+          Portrait
+        </div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5;text-align:center">Daniel Flavin, editor &amp; sole staff</div>
+      </div>
+      <div>
+        <p class="gt-drop" style="font-size:21px;line-height:1.62;margin:0 0 20px">I'm Daniel Flavin — a data scientist who can't stop writing about the things the data turns up. Wrong Models Only is my one-person paper: part portfolio, part open notebook, written for anyone who likes to know how the world actually works.</p>
+        <p style="font-size:18px;line-height:1.68;color:#3f3a30;margin:0 0 18px">By day I build models and pipelines — wildfire risk, transit delays, climate records. The blog is where I think out loud about the same tools, slow down, and try to explain the ideas underneath them well enough that a curious stranger walks away understanding something new. If I can't explain it, I don't really understand it yet.</p>
+        <p style="font-size:18px;line-height:1.68;color:#3f3a30;margin:0">I write toward the job I want: somewhere between the analysis and the story, where rigor and curiosity aren't a trade-off.</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px">
+          <!-- TODO: link to real résumé file -->
+          <a href="#" class="gt-link" style="font-family:var(--ui);font-size:13px;font-weight:600;color:var(--paper);background:var(--accent);border:1px solid var(--accent);border-radius:5px;padding:10px 16px">Download résumé ↓</a>
+          <!-- TODO: link to real GitHub profile -->
+          <a href="#" class="gt-link" style="font-family:var(--ui);font-size:13px;font-weight:600;color:var(--ink);border:1px solid var(--rule);border-radius:5px;padding:10px 16px">GitHub ↗</a>
+          <!-- TODO: link to real email (mailto:) -->
+          <a href="#" class="gt-link" style="font-family:var(--ui);font-size:13px;font-weight:600;color:var(--ink);border:1px solid var(--rule);border-radius:5px;padding:10px 16px">Email ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <section style="display:grid;grid-template-columns:1.3fr 1fr;gap:46px;padding:38px 0;border-bottom:1px solid var(--rule)">
+      <div>
+        <h2 style="font-size:25px;line-height:1.15;letter-spacing:-0.02em;font-weight:600;margin:0 0 14px">How this paper works</h2>
+        <p style="font-size:17px;line-height:1.65;color:#3f3a30;margin:0 0 14px">I write in <em>spirals</em>. A topic starts with an approachable first pass — the big idea, no jargon, something you could read on a train. Then I circle back with deep dives that add the math, the code, and the caveats, and usually a project where I actually build the thing.</p>
+        <p style="font-size:17px;line-height:1.65;color:#3f3a30;margin:0">Each spiral is a <strong>thread</strong> you can trace from first curiosity to finished tool — so you can stop at whatever depth you came for, or follow me all the way down. I'm learning in public; the threads are the trail.</p>
+      </div>
+      <div style="background:var(--paper-2);border:1px solid var(--rule);border-top:3px solid var(--accent);padding:20px 22px">
+        <div style="font-family:var(--ui);font-size:10px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:14px">A thread, end to end</div>
+        <div style="display:flex;flex-direction:column;gap:0">
+          <div style="display:flex;gap:12px;align-items:baseline;padding-bottom:12px">
+            <span style="font-family:var(--mono);font-size:11px;color:var(--accent-news);font-weight:600;white-space:nowrap">FIRST PASS</span>
+            <span style="font-family:var(--serif);font-size:15px;color:var(--ink)">An approachable explainer, no jargon</span>
+          </div>
+          <div style="border-left:2px solid var(--rule);margin-left:4px;padding:0 0 12px 18px"><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">↓ deeper</span></div>
+          <div style="display:flex;gap:12px;align-items:baseline;padding-bottom:12px">
+            <span style="font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600;white-space:nowrap">DEEP DIVE</span>
+            <span style="font-family:var(--serif);font-size:15px;color:var(--ink)">The math, the code, the caveats</span>
+          </div>
+          <div style="border-left:2px solid var(--rule);margin-left:4px;padding:0 0 12px 18px"><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">↓ shipped</span></div>
+          <div style="display:flex;gap:12px;align-items:baseline">
+            <span style="font-family:var(--mono);font-size:11px;color:var(--ink);font-weight:600;white-space:nowrap">PROJECT</span>
+            <span style="font-family:var(--serif);font-size:15px;color:var(--ink)">Open-source repo &amp; chart</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section style="display:grid;grid-template-columns:1fr 1fr;gap:46px;padding:38px 0 80px">
+      <div>
+        <h2 style="font-size:25px;line-height:1.15;letter-spacing:-0.02em;font-weight:600;margin:0 0 16px">The beats</h2>
+        <div style="display:flex;flex-direction:column">
+          {beats.map((b, i) => (
+            <div style={`display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--rule);${i === beats.length - 1 ? 'border-bottom:1px solid var(--rule);' : ''}padding:11px 0`}>
+              <span style="font-family:var(--serif);font-size:17px;color:var(--ink)">{b.name}</span>
+              <span style="font-family:var(--mono);font-size:12px;color:var(--muted)">{b.count} pieces</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div>
+        <h2 style="font-size:25px;line-height:1.15;letter-spacing:-0.02em;font-weight:600;margin:0 0 16px">The toolkit</h2>
+        <p style="font-size:15px;line-height:1.6;color:var(--muted);margin:0 0 16px">What I reach for, and what these pieces are built with.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          {tools.map((t) => (
+            <span style="font-family:var(--mono);font-size:13px;color:var(--ink);background:var(--paper-2);border:1px solid var(--rule);border-radius:4px;padding:6px 12px">{t}</span>
+          ))}
+        </div>
+        <div style="margin-top:26px;background:rgba(176,39,30,0.05);border-left:3px solid var(--accent-news);padding:14px 16px">
+          <div style="font-family:var(--ui);font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--accent-news);margin-bottom:6px">Currently</div>
+          <p style="font-family:var(--serif);font-size:15px;line-height:1.55;color:var(--ink);margin:0">Open to data-science roles where the work is rigorous and the explaining matters. If that's you, the résumé's a click away.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</Layout>

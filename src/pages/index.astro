@@ -1,49 +1,200 @@
 ---
 import { getCollection } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
+import { projects } from '../data/projects.ts';
 
-const posts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
+const allPosts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
 );
+
+const lead = allPosts.find((p) => p.data.featured) ?? allPosts[0];
+const rest = lead ? allPosts.filter((p) => p.id !== lead.id) : [];
+
+const leadDek = lead?.data.dek ?? lead?.data.description;
+const leadTeaser = lead?.data.description;
+// Only split into two columns if there's enough text to make it worthwhile.
+const teaserIsLong = (leadTeaser?.length ?? 0) > 160;
 ---
 
-<Layout title="The Renaissance Notebook" description="Exploring, learning, and documenting in the open.">
-  <section class="intro">
-    <h1>The Renaissance Notebook</h1>
-    <p>One curious person, holding ideas up to the light. Science, literature,
-      philosophy, data, music — and the occasional thing you can poke at.</p>
-  </section>
+<Layout
+  variant="full"
+  title="Wrong Models Only"
+  description="A one-person paper about how the world actually works — data, models, and the fudges people bolt on to save them."
+>
+  <div class="wmo-shell">
+    {lead && (
+      <section
+        style="display:grid;grid-template-columns:1.65fr 1fr;gap:40px;border-bottom:1px solid var(--rule);padding-bottom:36px;margin-bottom:30px"
+      >
+        <div style="padding-right:40px;border-right:1px solid var(--rule)">
+          <div
+            style="font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent-news);margin-bottom:12px"
+          >
+            Lead story{lead.data.kind ? ` · ${lead.data.kind}` : ''}
+          </div>
+          <h1 style="font-size:52px;line-height:1.0;letter-spacing:-0.025em;font-weight:600;margin:0 0 14px">
+            <a
+              class="gt-link gt-rowtitle"
+              href={`/posts/${lead.id}/`}
+              style="color:inherit;cursor:pointer"
+            >
+              {lead.data.title}
+            </a>
+          </h1>
+          {leadDek && (
+            <p
+              style="font-family:var(--serif);font-style:italic;font-size:20px;line-height:1.45;color:var(--muted);margin:0 0 18px"
+            >
+              {leadDek}
+            </p>
+          )}
+          {leadTeaser && (
+            teaserIsLong ? (
+              <div style="column-count:2;column-gap:30px;font-size:15px;line-height:1.62">
+                <p class="gt-drop" style="margin:0">{leadTeaser}</p>
+              </div>
+            ) : (
+              <p style="font-size:15px;line-height:1.62;margin:0">{leadTeaser}</p>
+            )
+          )}
+          <div
+            style="font-family:var(--mono);font-size:12px;letter-spacing:0.04em;color:var(--muted);margin-top:18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"
+          >
+            <span style="color:var(--ink);font-weight:600">By Daniel Flavin</span>
+            {lead.data.readTime && (
+              <>
+                <span>·</span>
+                <span>{lead.data.readTime}</span>
+              </>
+            )}
+            <a
+              class="gt-link"
+              href={`/posts/${lead.id}/`}
+              style="color:var(--accent);cursor:pointer;font-weight:600"
+            >
+              Read the essay →
+            </a>
+          </div>
+        </div>
+        <div>
+          <div
+            style="border:1px solid var(--rule);border-top:3px solid var(--accent-news);background:var(--paper-2);padding:15px 18px"
+          >
+            <div
+              style="font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent-news);margin-bottom:7px"
+            >
+              The thread
+            </div>
+            {lead.data.thread && (
+              <div style="font-family:var(--serif);font-size:18px;font-weight:600;color:var(--ink);margin-bottom:6px">
+                {lead.data.thread}
+              </div>
+            )}
+            <div style="font-family:var(--mono);font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);margin-bottom:10px">
+              {lead.data.category}
+            </div>
+            <p style="font-size:13px;line-height:1.45;color:var(--muted);margin:0">
+              Start here, then follow it as deep as you like.
+            </p>
+          </div>
+        </div>
+      </section>
+    )}
 
-  <ul class="post-list">
-    {posts.map((post) => (
-      <li>
-        <a href={`/posts/${post.id}/`}>
-          <span class="post-title">{post.data.title}</span>
-          <time datetime={post.data.pubDate.toISOString()}>
-            {post.data.pubDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
-          </time>
-        </a>
-        {post.data.description && <p class="post-desc">{post.data.description}</p>}
-      </li>
-    ))}
-  </ul>
+    {projects.length > 0 && (
+      <>
+        <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px">
+          <div
+            style="font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent-news)"
+          >
+            Selected work
+          </div>
+          <a
+            class="gt-link gt-nav"
+            href="/projects"
+            style="font-family:var(--mono);font-size:11px;letter-spacing:0.06em;color:var(--accent);cursor:pointer"
+          >
+            All projects →
+          </a>
+        </div>
+        <div
+          style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px;border-bottom:1px solid var(--rule);padding-bottom:34px;margin-bottom:32px"
+        >
+          {projects.map((item) => (
+            <a
+              class="gt-card"
+              href="/projects"
+              style="background:var(--paper-2);border:1px solid var(--rule);border-top:3px solid var(--accent);border-radius:3px;padding:18px;cursor:pointer;display:flex;flex-direction:column;gap:8px;color:inherit;text-decoration:none"
+            >
+              <div style="display:flex;justify-content:space-between;align-items:baseline">
+                <span
+                  style="font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted)"
+                >
+                  Project
+                </span>
+                <span style="font-family:var(--mono);font-size:13px;font-weight:600;color:var(--accent)">
+                  {item.metric}
+                </span>
+              </div>
+              <h3 style="font-family:var(--serif);font-size:20px;line-height:1.15;font-weight:600;margin:0">
+                {item.title}
+              </h3>
+              <p style="font-size:13.5px;line-height:1.5;color:var(--muted);margin:0;flex:1">{item.desc}</p>
+              <div
+                style="font-family:var(--mono);font-size:11px;color:var(--muted);border-top:1px solid var(--rule);padding-top:9px"
+              >
+                {item.tech}
+              </div>
+            </a>
+          ))}
+        </div>
+      </>
+    )}
 
-  {posts.length === 0 && (
-    <p><em>No published posts yet. Drop a Markdown file into <code>posts/</code> to begin.</em></p>
-  )}
+    {rest.length > 0 && (
+      <>
+        <div
+          style="font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent-news);margin-bottom:16px"
+        >
+          Latest writing
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:30px;padding-bottom:64px">
+          {rest.map((post) => (
+            <a
+              class="gt-row"
+              href={`/posts/${post.id}/`}
+              style="border-top:2px solid var(--ink);padding-top:13px;cursor:pointer;display:block;color:inherit;text-decoration:none"
+            >
+              <div
+                style="font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:0.07em;text-transform:uppercase;color:var(--accent-news);margin-bottom:7px"
+              >
+                {post.data.category}
+              </div>
+              <h3
+                class="gt-rowtitle"
+                style="font-family:var(--serif);font-size:23px;line-height:1.16;letter-spacing:-0.015em;font-weight:600;margin:0 0 8px"
+              >
+                {post.data.title}
+              </h3>
+              {post.data.description && (
+                <p style="font-size:14px;line-height:1.58;color:var(--muted);margin:0 0 12px">
+                  {post.data.description}
+                </p>
+              )}
+              <div style="font-family:var(--mono);font-size:10.5px;letter-spacing:0.04em;color:var(--muted)">
+                {post.data.pubDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                {post.data.readTime ? ` · ${post.data.readTime}` : ''}
+              </div>
+            </a>
+          ))}
+        </div>
+      </>
+    )}
+
+    {!lead && (
+      <p style="padding-bottom:64px;color:var(--muted)">
+        <em>No published posts yet. Drop a Markdown file into <code>posts/</code> to begin.</em>
+      </p>
+    )}
+  </div>
 </Layout>
-
-<style>
-  .intro { margin: 1.5rem 0 2.5rem; }
-  .intro p { color: var(--muted); }
-  .post-list { list-style: none; padding: 0; margin: 0; }
-  .post-list li { padding: 1.25rem 0; border-bottom: 1px solid var(--rule); }
-  .post-list a {
-    display: flex; justify-content: space-between; align-items: baseline;
-    gap: 1rem; text-decoration: none; color: var(--ink);
-  }
-  .post-title { font-weight: 600; font-size: 1.25rem; }
-  .post-list a:hover .post-title { color: var(--accent); }
-  time { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
-  .post-desc { margin: 0.35rem 0 0; color: var(--muted); font-size: 1rem; }
-</style>

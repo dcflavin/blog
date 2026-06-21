@@ -1,0 +1,345 @@
+---
+// Buoyancy Demo — a sealed water bottle + balloon (baking soda & vinegar)
+// sitting on a digital scale. The reaction inflates the balloon. The TRUE
+// mass of the sealed system never changes, but the SCALE READING dips a
+// hair, because the bigger balloon displaces more air and buoyancy lifts
+// the system slightly. The "missing" weight is the weight of displaced air.
+//
+// Drop <BuoyancyDemo /> into any .mdx post. Multiple instances per page are
+// fine; each mounts independently.
+interface Props {
+  height?: number;
+  trueMassG?: number;
+  maxBuoyancyG?: number;
+}
+const { height = 380, trueMassG = 250.0, maxBuoyancyG = 0.3 } = Astro.props;
+const id = 'buoyancy-' + Math.random().toString(36).slice(2, 9);
+---
+
+<figure class="buoylab" data-buoyancy data-h={height} data-mass={trueMassG} data-buoy={maxBuoyancyG}>
+  <div class="buoy-canvas" id={id}></div>
+
+  <div class="buoy-readout" data-readout>
+    <span class="metric"><b data-true-mass>—</b><small>true mass (constant)</small></span>
+    <span class="metric"><b data-scale-reading>—</b><small>scale reading</small></span>
+    <span class="metric"><b data-buoy-force>—</b><small>buoyant force (displaced air)</small></span>
+    <span class="verdict" data-verdict>—</span>
+  </div>
+
+  <figcaption>
+    <label>Balloon inflation
+      <input type="range" min="0" max="100" step="1" value="0" data-inflate />
+    </label>
+    <button type="button" data-start>Start reaction</button>
+    <button type="button" data-reset>Reset</button>
+    <p class="buoy-note">
+      Mass is conserved — the sealed system has the same number of atoms throughout. The scale
+      dips only because the inflated balloon displaces more air, and buoyancy lifts the system
+      a little. (Illustrative model, not a precision measurement.)
+    </p>
+  </figcaption>
+</figure>
+
+<script>
+  type Mount = {
+    fig: HTMLElement;
+    canvas: HTMLCanvasElement;
+    ctx: CanvasRenderingContext2D;
+  };
+
+  function mount(fig: HTMLElement) {
+    const host = fig.querySelector('.buoy-canvas') as HTMLElement;
+    const h = parseInt(fig.dataset.h || '380', 10);
+    const trueMass = parseFloat(fig.dataset.mass || '250');
+    const maxBuoy = parseFloat(fig.dataset.buoy || '0.3');
+
+    const inflateEl = fig.querySelector('[data-inflate]') as HTMLInputElement;
+    const startBtn = fig.querySelector('[data-start]') as HTMLButtonElement;
+    const resetBtn = fig.querySelector('[data-reset]') as HTMLButtonElement;
+    const trueMassEl = fig.querySelector('[data-true-mass]') as HTMLElement;
+    const scaleEl = fig.querySelector('[data-scale-reading]') as HTMLElement;
+    const buoyEl = fig.querySelector('[data-buoy-force]') as HTMLElement;
+    const verdictEl = fig.querySelector('[data-verdict]') as HTMLElement;
+
+    const canvas = document.createElement('canvas');
+    host.appendChild(canvas);
+    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+
+    let dpr = window.devicePixelRatio || 1;
+    let width = 640;
+
+    function resize() {
+      width = host.clientWidth || 640;
+      dpr = window.devicePixelRatio || 1;
+      canvas.width = width * dpr;
+      canvas.height = h * dpr;
+      canvas.style.width = width + 'px';
+      canvas.style.height = h + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+
+    // Animation state.
+    let inflation = 0; // 0..100, driven by slider or by the reaction animation
+    let animating = false;
+    let animStart = 0;
+    const ANIM_MS = 2000;
+
+    function inflationFraction() {
+      return inflation / 100;
+    }
+
+    function refreshReadout() {
+      const frac = inflationFraction();
+      const buoy = maxBuoy * frac;
+      const reading = trueMass - buoy;
+      trueMassEl.textContent = `${trueMass.toFixed(1)} g`;
+      scaleEl.textContent = `${reading.toFixed(2)} g`;
+      buoyEl.textContent = `${buoy.toFixed(3)} g`;
+      if (frac < 0.02) {
+        verdictEl.textContent = 'At rest';
+        verdictEl.className = 'verdict idle';
+      } else if (frac < 0.98) {
+        verdictEl.textContent = 'Reacting…';
+        verdictEl.className = 'verdict mid';
+      } else {
+        verdictEl.textContent = 'Fully inflated';
+        verdictEl.className = 'verdict full';
+      }
+    }
+
+    inflateEl.addEventListener('input', () => {
+      animating = false;
+      inflation = parseFloat(inflateEl.value);
+      refreshReadout();
+    });
+
+    startBtn.addEventListener('click', () => {
+      animating = true;
+      animStart = performance.now();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      animating = false;
+      inflation = 0;
+      inflateEl.value = '0';
+      refreshReadout();
+    });
+
+    function easeInOutCubic(t: number) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function step(now: number) {
+      if (animating) {
+        const t = Math.min(1, (now - animStart) / ANIM_MS);
+        inflation = easeInOutCubic(t) * 100;
+        inflateEl.value = String(inflation);
+        refreshReadout();
+        if (t >= 1) animating = false;
+      }
+      draw();
+      requestAnimationFrame(step);
+    }
+
+    function draw() {
+      const frac = inflationFraction();
+      ctx.clearRect(0, 0, width, h);
+
+      // Background
+      ctx.fillStyle = '#121216';
+      ctx.fillRect(0, 0, width, h);
+
+      const cx = width / 2;
+      const groundY = h - 56;
+
+      // Scale body
+      const scaleW = Math.min(260, width * 0.45);
+      const scaleH = 34;
+      const scaleX = cx - scaleW / 2;
+      const scaleY = groundY;
+
+      // Subtle lift: the whole bottle+balloon group rises a tiny bit as
+      // buoyancy increases (visually exaggerated for legibility).
+      const lift = frac * 6; // px
+
+      // Scale shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(cx, scaleY + scaleH + 10, scaleW * 0.55, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Scale base
+      const grad = ctx.createLinearGradient(0, scaleY, 0, scaleY + scaleH);
+      grad.addColorStop(0, '#3a3a42');
+      grad.addColorStop(1, '#222227');
+      ctx.fillStyle = grad;
+      roundRect(ctx, scaleX, scaleY, scaleW, scaleH, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#4a4a54';
+      ctx.lineWidth = 1;
+      roundRect(ctx, scaleX, scaleY, scaleW, scaleH, 6);
+      ctx.stroke();
+
+      // Scale display
+      const reading = trueMass - maxBuoy * frac;
+      const dispW = scaleW * 0.55;
+      const dispH = 18;
+      const dispX = cx - dispW / 2;
+      const dispY = scaleY + 8;
+      ctx.fillStyle = '#0c1410';
+      roundRect(ctx, dispX, dispY, dispW, dispH, 3);
+      ctx.fill();
+      ctx.fillStyle = '#5be08a';
+      ctx.font = '600 12px var(--mono, monospace)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${reading.toFixed(2)} g`, cx, dispY + dispH / 2 + 1);
+
+      // Bottle (rises slightly with lift)
+      const bottleW = 46;
+      const bottleH = 92;
+      const bottleX = cx - bottleW / 2;
+      const bottleBottomY = scaleY - lift;
+      const bottleTopY = bottleBottomY - bottleH;
+
+      // Bottle body
+      ctx.fillStyle = 'rgba(140, 190, 220, 0.28)';
+      ctx.strokeStyle = 'rgba(170, 210, 235, 0.65)';
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, bottleX, bottleTopY + 14, bottleW, bottleH - 14, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Liquid in bottle
+      const liquidTop = bottleTopY + 14 + (bottleH - 14) * 0.35;
+      ctx.fillStyle = 'rgba(120, 170, 110, 0.55)';
+      roundRect(ctx, bottleX + 1.5, liquidTop, bottleW - 3, bottleTopY + bottleH - liquidTop - 1.5, 6);
+      ctx.fill();
+
+      // Bottle shoulder/neck
+      const neckW = 14;
+      const neckX = cx - neckW / 2;
+      const neckTopY = bottleTopY - 4;
+      ctx.fillStyle = 'rgba(140, 190, 220, 0.3)';
+      ctx.strokeStyle = 'rgba(170, 210, 235, 0.65)';
+      ctx.beginPath();
+      ctx.moveTo(bottleX + 6, bottleTopY + 14);
+      ctx.lineTo(neckX, neckTopY);
+      ctx.lineTo(neckX + neckW, neckTopY);
+      ctx.lineTo(bottleX + bottleW - 6, bottleTopY + 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillRect(neckX, neckTopY - 2, neckW, 6);
+      ctx.strokeRect(neckX, neckTopY - 2, neckW, 6);
+
+      // Balloon (inflates over the bottle neck)
+      const balloonNeckY = neckTopY - 2;
+      const minR = 9;
+      const maxR = 46;
+      const r = minR + (maxR - minR) * frac;
+      const balloonCy = balloonNeckY - r * 0.85;
+
+      // Balloon colour shifts subtly toward taut/pale as it stretches.
+      const hue = 350;
+      const sat = 70 - frac * 15;
+      const light = 55 + frac * 8;
+      ctx.fillStyle = `hsl(${hue}, ${sat}%, ${light}%)`;
+      ctx.strokeStyle = `hsl(${hue}, ${sat}%, ${Math.max(30, light - 25)}%)`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(cx, balloonCy, r * 0.92, r, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Balloon knot/neck pinch
+      ctx.fillStyle = `hsl(${hue}, ${sat}%, ${Math.max(35, light - 15)}%)`;
+      ctx.beginPath();
+      ctx.moveTo(cx - 5, balloonNeckY - 2);
+      ctx.lineTo(cx + 5, balloonNeckY - 2);
+      ctx.lineTo(cx + 3, balloonNeckY + 4);
+      ctx.lineTo(cx - 3, balloonNeckY + 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Balloon highlight
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.beginPath();
+      ctx.ellipse(cx - r * 0.32, balloonCy - r * 0.4, r * 0.22, r * 0.32, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tiny rising air-wisp marks around the balloon to suggest displaced
+      // air, fading in with inflation.
+      if (frac > 0.05) {
+        ctx.globalAlpha = Math.min(1, frac) * 0.5;
+        ctx.strokeStyle = '#cfcdc6';
+        ctx.lineWidth = 1;
+        const wispR = r + 14;
+        for (let i = 0; i < 4; i++) {
+          const ang = (Math.PI * 2 * i) / 4 + frac * 1.2;
+          const wx = cx + Math.cos(ang) * wispR;
+          const wy = balloonCy + Math.sin(ang) * wispR * 0.6;
+          ctx.beginPath();
+          ctx.moveTo(wx, wy + 8);
+          ctx.quadraticCurveTo(wx + 4, wy, wx, wy - 8);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, hh: number, rad: number) {
+      c.beginPath();
+      c.moveTo(x + rad, y);
+      c.arcTo(x + w, y, x + w, y + hh, rad);
+      c.arcTo(x + w, y + hh, x, y + hh, rad);
+      c.arcTo(x, y + hh, x, y, rad);
+      c.arcTo(x, y, x + w, y, rad);
+      c.closePath();
+    }
+
+    resize();
+    refreshReadout();
+    requestAnimationFrame(step);
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-buoyancy]').forEach(mount);
+</script>
+
+<style>
+  .buoylab {
+    margin: 2rem 0; border: 1px solid var(--rule); border-radius: 10px;
+    overflow: hidden; background: #121216;
+  }
+  .buoy-canvas { line-height: 0; }
+  .buoy-readout {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem;
+    padding: 0.7rem 1rem; background: #1b1b20;
+    font-family: 'Helvetica Neue', Arial, sans-serif; color: #d8d6cf;
+    border-top: 1px solid #2a2a31;
+  }
+  .buoy-readout .metric { display: inline-flex; flex-direction: column; line-height: 1.15; }
+  .buoy-readout .metric b { font-size: 1.15rem; font-variant-numeric: tabular-nums; font-family: var(--mono); }
+  .buoy-readout .metric small { font-size: 0.7rem; color: #93908a; text-transform: uppercase; letter-spacing: 0.04em; }
+  .verdict { margin-left: auto; padding: 0.3rem 0.7rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+  .verdict.idle { background: rgba(150,150,160,0.18); color: #b5b3ac; }
+  .verdict.mid  { background: rgba(220,170,60,0.18); color: #e6b54a; }
+  .verdict.full { background: rgba(70,170,90,0.18); color: #6fcf86; }
+  .buoylab figcaption {
+    display: flex; flex-wrap: wrap; gap: 1.1rem; align-items: center;
+    padding: 0.75rem 1rem; background: #16161a;
+    font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 0.85rem; color: #cfcdc6;
+  }
+  .buoylab label { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; }
+  .buoylab input[type='range'] { accent-color: var(--accent); width: 140px; }
+  .buoylab button {
+    font-family: var(--ui); font-size: 0.8rem; color: #e8e6e0;
+    background: #24242b; border: 1px solid #34343c; border-radius: 5px;
+    padding: 0.35rem 0.7rem; cursor: pointer;
+  }
+  .buoylab button:hover { background: #2c2c34; border-color: var(--accent); }
+  .buoy-note {
+    flex-basis: 100%; margin: 0.4rem 0 0; color: #93908a; font-size: 0.8rem; line-height: 1.4;
+  }
+</style>
