@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Citi Bike weather explorer — 2023</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+  :root {
+    --surface: #fcfcfb; --page: #f9f9f7;
+    --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+    --hairline: #e1e0d9; --border: rgba(11,11,11,0.10);
+    --accent: #2a78d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #1a1a19; --page: #0d0d0d;
+      --ink: #ffffff; --ink-2: #c3c2b7; --muted: #898781;
+      --hairline: #2c2c2a; --border: rgba(255,255,255,0.10);
+      --accent: #3987e5;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--page); color: var(--ink);
+    height: 100vh; display: flex; flex-direction: column;
+  }
+  header { padding: 10px 16px 8px; }
+  header h1 { font-size: 16px; font-weight: 650; }
+  header p { color: var(--ink-2); font-size: 12.5px; }
+  #controls {
+    display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: flex-end;
+    padding: 8px 16px 10px; border-bottom: 1px solid var(--hairline);
+    background: var(--surface);
+  }
+  .ctl label {
+    display: block; font-size: 11px; text-transform: uppercase;
+    letter-spacing: .04em; color: var(--muted); margin-bottom: 4px;
+  }
+  .seg { display: inline-flex; border: 1px solid var(--border);
+         border-radius: 7px; overflow: hidden; }
+  .seg button {
+    font: inherit; font-size: 12.5px; padding: 4px 10px; cursor: pointer;
+    background: transparent; color: var(--ink-2); border: 0;
+    border-right: 1px solid var(--border);
+  }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-pressed="true"] {
+    background: var(--accent); color: #fff; font-weight: 600;
+  }
+  #tempwrap { min-width: 240px; }
+  #tempval { font-weight: 650; font-size: 12.5px; }
+  /* dual-range: two native sliders stacked on one visual track */
+  #range { position: relative; width: 240px; height: 22px; }
+  #range .track, #range .fill {
+    position: absolute; top: 9px; height: 4px; border-radius: 2px;
+  }
+  #range .track { left: 0; right: 0; background: var(--hairline); }
+  #range .fill { background: var(--accent); }
+  #range input[type=range] {
+    position: absolute; inset: 0; width: 100%; margin: 0;
+    -webkit-appearance: none; appearance: none;
+    background: none; pointer-events: none;
+  }
+  #range input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; pointer-events: auto;
+    width: 16px; height: 16px; border-radius: 50%; cursor: grab;
+    background: var(--accent); border: 2px solid var(--surface);
+    box-shadow: 0 0 0 1px var(--border);
+  }
+  #range input[type=range]::-moz-range-thumb {
+    pointer-events: auto; width: 12px; height: 12px; border-radius: 50%;
+    cursor: grab; background: var(--accent);
+    border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border);
+  }
+  #tempticks { display: flex; justify-content: space-between; width: 240px;
+               font-size: 10.5px; color: var(--muted); }
+  #main { flex: 1; position: relative; }
+  #map { position: absolute; inset: 0; }
+  #legend {
+    position: absolute; left: 12px; bottom: 24px; z-index: 5;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; width: 240px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.12);
+  }
+  #legend .bar { height: 10px; border-radius: 5px; margin: 6px 0 3px; }
+  #legend .lab { display: flex; justify-content: space-between;
+                 font-size: 11px; color: var(--ink-2); }
+  #legend .title { font-size: 12px; font-weight: 600; }
+  #legend .note { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  #tip {
+    position: absolute; z-index: 6; pointer-events: none; display: none;
+    background: var(--surface); color: var(--ink);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; font-size: 12px; max-width: 260px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.18);
+  }
+  #tip .nm { font-weight: 650; margin-bottom: 2px; }
+  #tip .big { font-size: 15px; font-weight: 650; }
+  #tip .row { color: var(--ink-2); }
+  #count { position: absolute; right: 12px; bottom: 24px; z-index: 5;
+           font-size: 11px; color: var(--muted);
+           background: var(--surface); border: 1px solid var(--border);
+           border-radius: 6px; padding: 3px 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Citi Bike × weather — station explorer (2023)</h1>
+  <p>Observed departure rates, conditioned on the hours matching your
+     selection. No model — this is the raw data, cut 96 ways.</p>
+</header>
+
+<div id="controls">
+  <div class="ctl" id="tempwrap">
+    <label>Temperature range — <span id="tempval"></span></label>
+    <div id="range">
+      <div class="track"></div><div class="fill" id="fill"></div>
+      <input id="tempLo" type="range" min="0" max="5" step="1" value="3">
+      <input id="tempHi" type="range" min="0" max="5" step="1" value="3">
+    </div>
+    <div id="tempticks"><span>&lt;40°</span><span>40s</span><span>50s</span>
+      <span>60s</span><span>70s</span><span>85+</span></div>
+  </div>
+  <div class="ctl"><label>Precipitation</label>
+    <div class="seg" id="wet" role="group">
+      <button data-v="0" aria-pressed="true">Dry</button>
+      <button data-v="1" aria-pressed="false">Raining</button>
+      <button data-v="-1" aria-pressed="false">Either</button>
+    </div>
+  </div>
+  <div class="ctl"><label>Time of day</label>
+    <div class="seg" id="hb" role="group">
+      <button data-v="-1" aria-pressed="true">All</button>
+      <button data-v="1" aria-pressed="false">AM 6–9</button>
+      <button data-v="2" aria-pressed="false">Mid 10–15</button>
+      <button data-v="3" aria-pressed="false">PM 16–21</button>
+      <button data-v="0" aria-pressed="false">Night</button>
+    </div>
+  </div>
+  <div class="ctl"><label>Day type</label>
+    <div class="seg" id="wk" role="group">
+      <button data-v="-1" aria-pressed="true">All</button>
+      <button data-v="0" aria-pressed="false">Weekday</button>
+      <button data-v="1" aria-pressed="false">Weekend</button>
+    </div>
+  </div>
+  <div class="ctl"><label>Color by</label>
+    <div class="seg" id="metric" role="group">
+      <button data-v="rate" aria-pressed="true">Trips / hour</button>
+      <button data-v="delta" aria-pressed="false">vs typical weather</button>
+      <button data-v="rel" aria-pressed="false">vs the city</button>
+    </div>
+  </div>
+</div>
+
+<div id="main">
+  <div id="map"></div>
+  <div id="legend"></div>
+  <div id="count"></div>
+  <div id="tip"></div>
+</div>
+
+<script>
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+// dataviz reference palette: sequential blue ramp + blue<->red diverging pair
+const SEQ = ["#cde2fb","#b7d3f6","#9ec5f4","#86b6ef","#6da7ec","#5598e7",
+             "#3987e5","#2a78d6","#256abf","#1c5cab","#184f95","#104281",
+             "#0d366b"];
+const DIV_MID = DARK ? "#383835" : "#f0efec";
+const DIV_POS = DARK ? "#3987e5" : "#1c5cab";   // above typical
+const DIV_NEG = DARK ? "#e66767" : "#d03b3b";   // below typical
+const TEMP_LABELS = ["below 40 °F","40–55 °F","55–65 °F","65–75 °F",
+                     "75–85 °F","above 85 °F"];
+const LO_EDGE = [null, "40", "55", "65", "75", "85"];
+const HI_EDGE = ["40 °F", "55 °F", "65 °F", "75 °F", "85 °F", null];
+function tempLabel(lo, hi) {
+  if (lo === 0 && hi === 5) return "all temperatures";
+  if (lo === hi) return TEMP_LABELS[lo];
+  if (lo === 0) return "below " + HI_EDGE[hi];
+  if (hi === 5) return LO_EDGE[lo] + " °F and up";
+  return LO_EDGE[lo] + "–" + HI_EDGE[hi];
+}
+const BASE = DARK
+  ? "https://basemaps.cartocdn.com/gl/dark-matter-nolabels-gl-style/style.json"
+  : "https://basemaps.cartocdn.com/gl/positron-nolabels-gl-style/style.json";
+
+const state = { tbLo: 3, tbHi: 3, wet: 0, hb: -1, wk: -1, metric: "rate" };
+let META, STATIONS, map, ready = false;
+
+const cellIdx = (tb, wet, hb, wk) => ((tb*2 + wet)*4 + hb)*2 + wk;
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+function hex2rgb(h) { return [1,3,5].map(i => parseInt(h.slice(i,i+2),16)); }
+function mix(h1, h2, t) {
+  const a = hex2rgb(h1), b = hex2rgb(h2);
+  return `rgb(${a.map((v,i)=>Math.round(lerp(v,b[i],t))).join(",")})`;
+}
+function rampColor(stops, t) { // t in [0,1] across a hex list
+  const x = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+  const i = Math.min(Math.floor(x), stops.length - 2);
+  return mix(stops[i], stops[i+1], x - i);
+}
+function divColor(t) { // t in [-1,1]
+  t = Math.max(-1, Math.min(1, t));
+  return t >= 0 ? mix(DIV_MID, DIV_POS, t) : mix(DIV_MID, DIV_NEG, -t);
+}
+
+// aggregate a station's rate over the cells matching the selection;
+// weights = hours the condition occurred on the STATION'S active days
+// (st.hours), so closures/late openings don't read as low demand
+function rateFor(st, tbs, wets, hbs, wks) {
+  let num = 0, hrs = 0;
+  for (const tb of tbs) for (const w of wets)
+    for (const h of hbs) for (const k of wks) {
+      const c = cellIdx(tb, w, h, k), r = st.rates[c];
+      if (r === null) continue;
+      num += r * st.hours[c]; hrs += st.hours[c];
+    }
+  return hrs >= 10 ? num / hrs : null;
+}
+const expand = (v, n) => v === -1 ? [...Array(n).keys()] : [v];
+
+const tbRange = () => {
+  const out = [];
+  for (let t = state.tbLo; t <= state.tbHi; t++) out.push(t);
+  return out;
+};
+
+function compute() {
+  const tbs = tbRange(), wets = expand(state.wet, 2),
+        hbs = expand(state.hb, 4), wks = expand(state.wk, 2);
+  const allT = [...Array(6).keys()], allW = [0, 1];
+  return STATIONS.map(st => {
+    const rate = rateFor(st, tbs, wets, hbs, wks);
+    const norm = rateFor(st, allT, allW, hbs, wks); // same time, any weather
+    return { st, rate, norm,
+             delta: (rate !== null && norm > 0.05) ? rate/norm - 1 : null };
+  });
+}
+
+function quantile(v, q) {
+  const s = [...v].sort((a,b)=>a-b);
+  return s[Math.min(s.length-1, Math.floor(q*s.length))];
+}
+
+let CURRENT = [];
+function render() {
+  if (!ready) return;
+  CURRENT = compute();
+  const vals = CURRENT.filter(d => d.rate !== null);
+  let colorOf, legend;
+  if (state.metric === "rate") {
+    const hi = Math.max(1, quantile(vals.map(d=>d.rate), 0.95));
+    colorOf = d => d.rate === null ? null
+      : rampColor(SEQ, Math.sqrt(d.rate / hi));
+    legend = { title: "Departures per hour", lo: "0",
+               hi: hi.toFixed(0) + "+",
+               grad: `linear-gradient(90deg, ${SEQ[0]}, ${SEQ[6]}, ${SEQ[12]})`,
+               note: "√ scale, capped at the 95th percentile" };
+  } else if (state.metric === "delta") {
+    const ds = vals.filter(d => d.delta !== null).map(d => d.delta)
+                   .sort((a, b) => a - b);
+    const cityMed = ds.length ? ds[Math.floor(ds.length / 2)] : 0;
+    colorOf = d => d.delta === null ? null : divColor(d.delta / 0.75);
+    legend = { title: "vs typical weather, same time window",
+               lo: "−75%", hi: "+75%",
+               grad: `linear-gradient(90deg, ${DIV_NEG}, ${DIV_MID}, ${DIV_POS})`,
+               note: `0% = this station's all-weather average for the ` +
+                     `selected time of day / day type · citywide median: ` +
+                     `${cityMed >= 0 ? "+" : ""}${(100 * cityMed).toFixed(1)}%` };
+  } else { // rel: this station's response minus the citywide response
+    const ds = vals.filter(d => d.delta !== null).map(d => d.delta)
+                   .sort((a, b) => a - b);
+    const cityMed = ds.length ? ds[Math.floor(ds.length / 2)] : 0;
+    colorOf = d => d.delta === null ? null
+      : divColor((d.delta - cityMed) / 0.30);
+    legend = { title: "response vs the city's response",
+               lo: "−30 pts", hi: "+30 pts",
+               grad: `linear-gradient(90deg, ${DIV_NEG}, ${DIV_MID}, ${DIV_POS})`,
+               note: `gray = moved with the city (citywide: ` +
+                     `${cityMed >= 0 ? "+" : ""}${(100 * cityMed).toFixed(1)}% ` +
+                     `vs typical) · blue = held up better · red = hit harder` };
+  }
+  const feats = CURRENT.filter(d => colorOf(d) !== null).map(d => ({
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [d.st.lng, d.st.lat] },
+    properties: {
+      color: colorOf(d), r: 2.5 + 10 * Math.sqrt(d.st.total / 250000),
+      name: d.st.name, rate: d.rate,
+      delta: d.delta === null ? "" : (d.delta >= 0 ? "+" : "")
+             + (100 * d.delta).toFixed(0) + "%",
+      casual: (100 * d.st.casual).toFixed(0),
+      off: d.st.days_off >= 14
+        ? `offline ${d.st.days_off} days in 2023` : "",
+      lu: luText(d.st),
+    },
+  }));
+  map.getSource("stations").setData({ type: "FeatureCollection",
+                                      features: feats });
+  document.getElementById("legend").innerHTML =
+    `<div class="title">${legend.title}</div>
+     <div class="bar" style="background:${legend.grad}"></div>
+     <div class="lab"><span>${legend.lo}</span><span>${legend.hi}</span></div>
+     <div class="note">${legend.note}</div>`;
+  const hrs = selectedHours();
+  document.getElementById("count").textContent =
+    `${feats.length} stations · ${hrs.toLocaleString()} matching hours in 2023`;
+  document.getElementById("tempval").textContent =
+    tempLabel(state.tbLo, state.tbHi);
+}
+
+function selectedHours() {
+  let h = 0;
+  for (const tb of tbRange())
+    for (const w of expand(state.wet, 2))
+      for (const b of expand(state.hb, 4))
+        for (const k of expand(state.wk, 2))
+          h += META.cell_hours[cellIdx(tb, w, b, k)];
+  return h;
+}
+
+function luText(st) {
+  if (st.share_res === null) return "no tax lots within 300 m (park/pier)";
+  const p = v => (100 * v).toFixed(0) + "%";
+  return `${p(st.share_res)} res · ${p(st.share_com)} com` +
+         (st.share_park > 0.05 ? ` · ${p(st.share_park)} park` : "");
+}
+
+function wireSeg(id, key) {
+  const seg = document.getElementById(id);
+  seg.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    for (const x of seg.querySelectorAll("button"))
+      x.setAttribute("aria-pressed", x === b);
+    const v = b.dataset.v;
+    state[key] = key === "metric" ? v : parseInt(v, 10);
+    render();
+  });
+}
+
+async function init() {
+  const cube = await (await fetch("cube.json")).json();
+  META = cube.meta; STATIONS = cube.stations;
+
+  map = new maplibregl.Map({
+    container: "map", style: BASE,
+    center: [-73.96, 40.73], zoom: 11.2, attributionControl: {compact: true},
+  });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }));
+  // "load" waits on every basemap tile and can hang; style.load is enough
+  // for addSource/addLayer. Guarded so whichever fires first wins.
+  let done = false;
+  const setup = () => {
+    if (done) return;
+    done = true;
+    map.addSource("stations", { type: "geojson",
+      data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({
+      id: "stations", type: "circle", source: "stations",
+      paint: {
+        "circle-color": ["get", "color"],
+        "circle-radius": ["get", "r"],
+        "circle-opacity": 0.85,
+        "circle-stroke-width": 0.75,
+        "circle-stroke-color": DARK ? "rgba(255,255,255,0.25)"
+                                    : "rgba(11,11,11,0.25)",
+      },
+    });
+    const tip = document.getElementById("tip");
+    map.on("mousemove", "stations", e => {
+      map.getCanvas().style.cursor = "pointer";
+      const p = e.features[0].properties;
+      tip.innerHTML = `<div class="nm">${p.name}</div>
+        <div class="big">${(+p.rate).toFixed(1)} trips/hr
+        ${p.delta ? `<span style="font-size:12px">(${p.delta} vs typical)</span>` : ""}</div>
+        <div class="row">${p.casual}% casual riders</div>
+        <div class="row">${p.lu}</div>
+        ${p.off ? `<div class="row" style="color:#ec835a">⚠ ${p.off}</div>` : ""}`;
+      tip.style.display = "block";
+      const r = map.getContainer().getBoundingClientRect();
+      tip.style.left = Math.min(e.point.x + 14, r.width - 270) + "px";
+      tip.style.top = (e.point.y + 14) + "px";
+    });
+    map.on("mouseleave", "stations", () => {
+      map.getCanvas().style.cursor = "";
+      tip.style.display = "none";
+    });
+    ready = true;
+    render();
+  };
+  map.on("style.load", setup);
+  map.on("load", setup);
+  if (map.isStyleLoaded()) setup();
+
+  const lo = document.getElementById("tempLo"),
+        hi = document.getElementById("tempHi"),
+        fill = document.getElementById("fill");
+  const syncRange = mover => {
+    let a = +lo.value, b = +hi.value;
+    if (a > b) { // dragged past the other thumb: push it along
+      if (mover === lo) { b = a; hi.value = b; }
+      else { a = b; lo.value = a; }
+    }
+    state.tbLo = a; state.tbHi = b;
+    fill.style.left = (a / 5 * 100) + "%";
+    fill.style.width = ((b - a) / 5 * 100) + "%";
+    render();
+  };
+  lo.addEventListener("input", () => syncRange(lo));
+  hi.addEventListener("input", () => syncRange(hi));
+  syncRange(lo);
+  wireSeg("wet", "wet"); wireSeg("hb", "hb");
+  wireSeg("wk", "wk"); wireSeg("metric", "metric");
+}
+init();
+</script>
+</body>
+</html>

@@ -46,6 +46,16 @@ export const projects: Project[] = [
     featured: true,
   },
   {
+    slug: 'citibike-weather-geo',
+    title: 'Citi Bike weather station explorer',
+    desc: 'A MapLibre station explorer for 2023 Citi Bike demand: filter by temperature band, rain, time of day, and day type to see which parts of the network move with the weather.',
+    metric: '1,110 stations',
+    tech: 'MapLibre GL · Python · station-hour data',
+    kind: 'Interactive map',
+    thread: 'Models & their fudges',
+    caseStudy: '/projects/citibike-weather-geo/',
+  },
+  {
     slug: 'criteo-uplift',
     title: 'Who should get the ad?',
     desc: 'A/B testing done properly on a real 14M-user randomized experiment: randomization audit, doubly-robust ATE (the naive estimate was 13–25% inflated), T-learner uplift models validated on held-out randomization, and a targeting policy keeping 77% of the lift at 30% of the cost.',
