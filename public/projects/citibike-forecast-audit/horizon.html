@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The horizon race — forecast error, 1 to 90 days out</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {  /* light = Wrong Models Only newspaper tokens */
+    --surface: #fcfaf3; --page: #f6f3ea; --ink: #1b1a16;
+    --ink2: #6b6454; --muted: #6b6454; --grid: #e7e1d3;
+    --axis: #d9d2c2; --border: #d9d2c2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #1a1a19; --page: #0d0d0d; --ink: #fff;
+      --ink2: #c3c2b7; --muted: #898781; --grid: #2c2c2a;
+      --axis: #383835; --border: rgba(255,255,255,0.10);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 14px/1.5 "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: var(--page); color: var(--ink);
+         max-width: 880px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 19px; margin-bottom: 2px; }
+  .sub { color: var(--ink2); font-size: 13px; margin-bottom: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--border);
+          border-radius: 10px; padding: 14px; }
+  #chartwrap { position: relative; }
+  svg { display: block; width: 100%; height: auto; }
+  #tip { position: absolute; display: none; pointer-events: none;
+         background: var(--surface); border: 1px solid var(--border);
+         border-radius: 8px; padding: 8px 10px; font-size: 12px;
+         box-shadow: 0 2px 8px rgba(0,0,0,.18); z-index: 5; min-width: 220px; }
+  #tip .h { font-weight: 650; margin-bottom: 4px; }
+  #tip .row { display: flex; justify-content: space-between; gap: 12px;
+              color: var(--ink2); }
+  #tip .row b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  #legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 12px 0 4px; }
+  #legend .grp { font-size: 11px; text-transform: uppercase;
+                 letter-spacing: .05em; color: var(--muted);
+                 width: 100%; margin-top: 6px; }
+  #legend label { display: inline-flex; align-items: center; gap: 6px;
+                  font-size: 12.5px; color: var(--ink2); cursor: pointer;
+                  padding: 2px 4px; border-radius: 5px; }
+  #legend label:hover { background: var(--border); }
+  #legend .sw { width: 14px; height: 0; border-top-width: 2.5px;
+                border-top-color: currentColor; display: inline-block; }
+  #legend input { accent-color: var(--ink2); }
+  .note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .ctl { font-size: 12.5px; color: var(--ink2); margin-top: 8px; }
+  .preset { font: 12.5px system-ui, sans-serif; color: var(--ink2);
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  .preset:hover { background: var(--border); }
+</style>
+</head>
+<body>
+<h1>The horizon race</h1>
+<p class="sub">Station-day forecast error (WAPE — rides missed per 100
+actual rides) as the forecast horizon stretches from tomorrow to 90 days
+out. Citi Bike NYC, ~1,480 stations, test year Jun 2025 – May 2026;
+shaded bands are 95% bootstrap intervals over forecast origins.</p>
+
+<div class="card">
+  <div class="ctl" style="margin:0 0 10px">
+    <button class="preset" data-p="story">The story</button>
+    <button class="preset" data-p="standings">Final standings</button>
+  </div>
+  <div id="chartwrap"><div id="tip"></div></div>
+  <label class="ctl"><input type="checkbox" id="bands" checked>
+    show uncertainty bands</label>
+  <div id="legend"></div>
+  <p class="note">† = fed the target day's <em>actual</em> weather — a
+  fair stand-in for a forecast at 1 day, pure clairvoyance at 90.
+  "Last-year analog" is not a model: it is the average of the same
+  weekday 51/52/53 weeks earlier — and no entrant restricted to honestly
+  available information ever significantly beat it at 90 days. The
+  overall champion is the 50/50 blend of the doped tree and doped
+  Chronos-2: zero extra training, best at every horizon.</p>
+</div>
+
+<script>
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+// fixed per-entity colors (dataviz reference palette, light/dark steps)
+const C = k => ({
+  blue:   DARK ? "#3987e5" : "#2a78d6",
+  aqua:   DARK ? "#199e70" : "#1baf7a",
+  yellow: DARK ? "#c98500" : "#eda100",
+  green:  "#008300",
+  violet: DARK ? "#9085e9" : "#4a3aa7",
+  red:    DARK ? "#e66767" : "#e34948",
+  magenta:DARK ? "#d55181" : "#e87ba4",
+  orange: DARK ? "#d95926" : "#eb6834",
+  gray:   "#898781",
+}[k]);
+
+// Hue follows the model family everywhere (tree=blue, Chronos=violet,
+// ARIMA family=orange, analog=green, blend=red, naive baselines=gray);
+// dash pattern distinguishes variants within a family.
+const SPEC = {  // name, color, dash, group, default-visible
+  blend_wx:      ["Blend: tree + Chronos-2 †", "red", "", "The podium", false],
+  xgb_annual_wx: ["XGBoost + annual lags + weather †", "blue", "8 4", "The podium", false],
+  chronos2_wx:   ["Chronos-2 + weather †", "violet", "8 4", "The podium", false],
+  analog:        ["Last-year analog", "green",  "",      "The field", true],
+  chronos:       ["Chronos (zero-shot)", "violet", "",   "The field", true],
+  xgb_nowx:      ["XGBoost", "blue",   "",      "The field", true],
+  xgb_wx:        ["XGBoost + weather †", "blue", "6 3", "The field", true],
+  arima:         ["ARIMA", "orange", "",        "The field", true],
+  avg:           ["8-week average", "gray", "", "The field", true],
+  seasonalnaive: ["Seasonal naive (lag 7)", "gray", "2 3", "Classical bench", false],
+  autoets:       ["AutoETS", "aqua", "",        "Classical bench", false],
+  autoarima:     ["AutoARIMA", "yellow", "",    "Classical bench", false],
+  mstl:          ["MSTL (weekly+annual)", "magenta", "", "Classical bench", false],
+  arimax_clean:  ["Harmonic regression", "orange", "2 3", "Classical bench", false],
+  arimax_wx:     ["Harmonic regr. + weather †", "orange", "6 3", "Classical bench", false],
+  chronos_ctx256:["Chronos, memory cut to 256 d", "violet", "2 3", "Ablations", false],
+  chronos2_clean:["Chronos-2, 1024 d context", "violet", "6 3", "Ablations", false],
+  xgb_annual:    ["XGBoost + annual lags", "blue", "2 3", "Ablations", false],
+  hybrid:        ["Analog × recent level", "green", "6 3", "Ablations", false],
+  blend_clean:   ["Blend of clean parents", "red", "2 3", "Ablations", false],
+};
+
+// preset views: the story (matches the write-up's reveal) vs final standings
+const PRESETS = {
+  story:    ["analog", "chronos", "xgb_nowx", "xgb_wx", "arima", "avg"],
+  standings:["blend_wx", "xgb_annual_wx", "chronos2_wx", "xgb_wx",
+             "analog", "chronos", "arima", "avg"],
+};
+
+let DATA, visible = {};
+const W = 840, HT = 420, M = {l: 46, r: 150, t: 12, b: 34};
+
+function xpos(i, n) { return M.l + (W - M.l - M.r) * i / (n - 1); }
+function ypos(v, ymax) { return M.t + (HT - M.t - M.b) * (1 - v / ymax); }
+
+function render() {
+  const hs = DATA.horizons;
+  const shown = Object.keys(SPEC).filter(k => visible[k] && DATA.models[k]);
+  const ymax = Math.ceil(Math.max(...shown.flatMap(k =>
+    hs.map(h => (DATA.models[k][h] || {hi: 0}).hi * 100))) / 10) * 10 || 70;
+  const bands = document.getElementById("bands").checked;
+
+  let s = `<svg viewBox="0 0 ${W} ${HT}" role="img"
+    aria-label="Forecast error by horizon for ${shown.length} models">`;
+  for (let v = 0; v <= ymax; v += 10) {
+    const y = ypos(v, ymax);
+    s += `<line x1="${M.l}" x2="${W - M.r}" y1="${y}" y2="${y}"
+          stroke="var(--grid)" stroke-width="1"/>
+          <text x="${M.l - 8}" y="${y + 4}" text-anchor="end" font-size="11"
+          fill="var(--muted)">${v}%</text>`;
+  }
+  hs.forEach((h, i) => {
+    s += `<text x="${xpos(i, hs.length)}" y="${HT - M.b + 18}"
+          text-anchor="middle" font-size="11" fill="var(--muted)">${h}d</text>`;
+  });
+  s += `<line x1="${M.l}" x2="${W - M.r}" y1="${HT - M.b}" y2="${HT - M.b}"
+        stroke="var(--axis)" stroke-width="1"/>`;
+
+  // bands under lines
+  if (bands) for (const k of shown) {
+    const m = DATA.models[k], col = C(SPEC[k][1]);
+    const up = hs.map((h, i) => `${xpos(i, hs.length)},${ypos(m[h].hi * 100, ymax)}`);
+    const dn = hs.map((h, i) => `${xpos(i, hs.length)},${ypos(m[h].lo * 100, ymax)}`).reverse();
+    s += `<polygon points="${up.join(" ")} ${dn.join(" ")}"
+          fill="${col}" opacity="0.10"/>`;
+  }
+  // lines + end labels (collision-nudged)
+  const ends = [];
+  for (const k of shown) {
+    const m = DATA.models[k], [label, ck, dash] = SPEC[k], col = C(ck);
+    const pts = hs.map((h, i) => `${xpos(i, hs.length)},${ypos(m[h].wape * 100, ymax)}`);
+    s += `<polyline points="${pts.join(" ")}" fill="none" stroke="${col}"
+          stroke-width="2" ${dash ? `stroke-dasharray="${dash}"` : ""}/>`;
+    hs.forEach((h, i) => {
+      s += `<circle cx="${xpos(i, hs.length)}" cy="${ypos(m[h].wape * 100, ymax)}"
+            r="2.6" fill="${col}"/>`;
+    });
+    const short = label.replace(" + annual lags + weather", " + lags + wx")
+                       .replace(" + weather", " + wx");
+    ends.push({ y: ypos(m[hs[hs.length - 1]].wape * 100, ymax), label: short, col });
+  }
+  ends.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++)
+    if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
+  for (const e of ends)
+    s += `<text x="${W - M.r + 8}" y="${e.y + 4}" font-size="11.5"
+          fill="${e.col}">${e.label}</text>`;
+  s += `</svg>`;
+
+  const wrap = document.getElementById("chartwrap");
+  wrap.innerHTML = `<div id="tip"></div>` + s;
+  hover(wrap, hs, shown, ymax);
+}
+
+function hover(wrap, hs, shown, ymax) {
+  const svg = wrap.querySelector("svg"), tip = wrap.querySelector("#tip");
+  svg.addEventListener("mousemove", e => {
+    const r = svg.getBoundingClientRect();
+    const sx = (e.clientX - r.left) * W / r.width;
+    let best = 0, bd = 1e9;
+    hs.forEach((h, i) => {
+      const d = Math.abs(xpos(i, hs.length) - sx);
+      if (d < bd) { bd = d; best = i; }
+    });
+    const h = hs[best];
+    const rows = shown
+      .map(k => ({ k, m: DATA.models[k][h] }))
+      .sort((a, b) => a.m.wape - b.m.wape)
+      .map(({ k, m }) => `<div class="row">
+        <span><span class="sw" style="border-top:2.5px ${SPEC[k][2] ? "dashed" : "solid"} ${C(SPEC[k][1])}"></span>
+        ${SPEC[k][0]}</span>
+        <b>${(100 * m.wape).toFixed(1)}% <span style="color:var(--muted);font-weight:400">
+        [${(100 * m.lo).toFixed(0)}–${(100 * m.hi).toFixed(0)}]</span></b></div>`);
+    tip.innerHTML = `<div class="h">${h} day${h > 1 ? "s" : ""} ahead</div>` + rows.join("");
+    tip.style.display = "block";
+    const px = e.clientX - r.left, wr = wrap.getBoundingClientRect();
+    tip.style.left = Math.min(px + 16, wr.width - 250) + "px";
+    tip.style.top = Math.min((e.clientY - wr.top) + 14, wr.height - 40) + "px";
+  });
+  svg.addEventListener("mouseleave", () => tip.style.display = "none");
+}
+
+function buildLegend() {
+  const el = document.getElementById("legend");
+  let html = "", grp = "";
+  for (const [k, [label, ck, dash, group]] of Object.entries(SPEC)) {
+    if (!DATA.models[k]) continue;
+    if (group !== grp) { grp = group; html += `<div class="grp">${group}</div>`; }
+    html += `<label><input type="checkbox" data-k="${k}"
+      ${visible[k] ? "checked" : ""}>
+      <span class="sw" style="border-top-style:${dash ? "dashed" : "solid"};
+      color:${C(ck)}"></span>${label}</label>`;
+  }
+  el.innerHTML = html;
+  el.addEventListener("change", e => {
+    const k = e.target.dataset.k;
+    if (k) { visible[k] = e.target.checked; render(); }
+  });
+}
+
+function applyPreset(name) {
+  for (const k of Object.keys(SPEC)) visible[k] = PRESETS[name].includes(k);
+  buildLegend();
+  render();
+}
+
+async function init() {
+  DATA = await (await fetch("horizon_race.json")).json();
+  for (const [k, spec] of Object.entries(SPEC)) visible[k] = spec[4];
+  buildLegend();
+  document.getElementById("bands").addEventListener("change", render);
+  document.querySelectorAll(".preset").forEach(b =>
+    b.addEventListener("click", () => applyPreset(b.dataset.p)));
+  render();
+}
+init();
+</script>
+</body>
+</html>

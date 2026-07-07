@@ -1,17 +1,28 @@
 ---
+import { getCollection } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
+import { projects } from '../data/projects.ts';
 
-const beats = [
-  { name: 'Probability & statistics', count: 12 },
-  { name: 'Climate & the ocean', count: 8 },
-  { name: 'Cities & transit', count: 6 },
-  { name: 'Ecology & counting', count: 5 },
-  { name: 'Methods & pitfalls', count: 9 },
-];
+const publishedPosts = await getCollection('posts', ({ data }) => !data.draft);
+const beats = Array.from(
+  publishedPosts.reduce((counts, post) => {
+    const category = post.data.category ?? 'Notebook';
+    counts.set(category, (counts.get(category) ?? 0) + 1);
+    return counts;
+  }, new Map<string, number>())
+).sort(([a], [b]) => a.localeCompare(b));
 
 const tools = [
-  'Python', 'PyTorch', 'XGBoost', 'DuckDB', 'dbt', 'pandas',
-  'SQL', 'React', 'D3', 'Observable', 'Parquet', 'Git',
+  'Python',
+  'pandas',
+  'scikit-learn',
+  'LightGBM',
+  'XGBoost',
+  'statsforecast',
+  'Astro',
+  'React',
+  'p5.js',
+  'Git',
 ];
 ---
 
@@ -24,22 +35,24 @@ const tools = [
 
     <section style="display:grid;grid-template-columns:300px 1fr;gap:46px;align-items:start;padding-bottom:40px;border-bottom:1px solid var(--rule);margin-bottom:8px">
       <div>
-        <div style="width:300px;height:360px;display:flex;align-items:center;justify-content:center;border:1px solid var(--rule);background:var(--paper-2);font-family:var(--ui);font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em">
-          Portrait
+        <div style="width:300px;border:1px solid var(--rule);border-top:3px solid var(--accent);background:var(--paper-2);padding:24px 22px">
+          <div style="font-family:var(--serif);font-size:54px;line-height:0.9;font-weight:600;color:var(--accent);margin-bottom:14px">DF</div>
+          <div style="font-family:var(--ui);font-size:10px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent-news);margin-bottom:8px">Daniel Flavin</div>
+          <p style="font-family:var(--serif);font-size:16px;line-height:1.5;color:var(--ink);margin:0 0 14px">Data scientist in Bozeman, Montana, writing about models, evidence, and the places where useful simplifications break.</p>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.6;border-top:1px solid var(--rule);padding-top:12px">
+            Retail pricing · demand forecasting · experimentation · model evaluation
+          </div>
         </div>
-        <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5;text-align:center">Daniel Flavin, editor &amp; sole staff</div>
       </div>
       <div>
         <p class="gt-drop" style="font-size:21px;line-height:1.62;margin:0 0 20px">I'm Daniel Flavin — a data scientist who can't stop writing about the things the data turns up. Wrong Models Only is my one-person paper: part portfolio, part open notebook, written for anyone who likes to know how the world actually works.</p>
-        <p style="font-size:18px;line-height:1.68;color:#3f3a30;margin:0 0 18px">By day I build models and pipelines — wildfire risk, transit delays, climate records. The blog is where I think out loud about the same tools, slow down, and try to explain the ideas underneath them well enough that a curious stranger walks away understanding something new. If I can't explain it, I don't really understand it yet.</p>
+        <p style="font-size:18px;line-height:1.68;color:#3f3a30;margin:0 0 18px">By day I work on retail pricing, demand forecasting, and the measurement systems that decide whether a model actually helped. The blog is where I slow that work down, separate the useful simplification from the convenient fiction, and explain the idea well enough that a curious stranger can audit the reasoning.</p>
         <p style="font-size:18px;line-height:1.68;color:#3f3a30;margin:0">I write toward the job I want: somewhere between the analysis and the story, where rigor and curiosity aren't a trade-off.</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px">
-          <!-- TODO: link to real résumé file -->
-          <a href="#" class="gt-link" style="font-family:var(--ui);font-size:13px;font-weight:600;color:var(--paper);background:var(--accent);border:1px solid var(--accent);border-radius:5px;padding:10px 16px">Download résumé ↓</a>
-          <!-- TODO: link to real GitHub profile -->
-          <a href="#" class="gt-link" style="font-family:var(--ui);font-size:13px;font-weight:600;color:var(--ink);border:1px solid var(--rule);border-radius:5px;padding:10px 16px">GitHub ↗</a>
-          <!-- TODO: link to real email (mailto:) -->
-          <a href="#" class="gt-link" style="font-family:var(--ui);font-size:13px;font-weight:600;color:var(--ink);border:1px solid var(--rule);border-radius:5px;padding:10px 16px">Email ↗</a>
+          <a href="/cv/daniel-flavin-resume.pdf" class="gt-link" style="font-family:var(--ui);font-size:13px;font-weight:600;color:var(--paper);background:var(--accent);border:1px solid var(--accent);border-radius:5px;padding:10px 16px">Download resume ↓</a>
+          <a href="mailto:dcflavin@gmail.com" class="gt-link" style="font-family:var(--ui);font-size:13px;font-weight:600;color:var(--ink);border:1px solid var(--rule);border-radius:5px;padding:10px 16px">Email ↗</a>
+          <a href="https://www.linkedin.com/in/daniel-flavin/" class="gt-link" style="font-family:var(--ui);font-size:13px;font-weight:600;color:var(--ink);border:1px solid var(--rule);border-radius:5px;padding:10px 16px">LinkedIn ↗</a>
+          <a href="https://github.com/dcflavin" class="gt-link" style="font-family:var(--ui);font-size:13px;font-weight:600;color:var(--ink);border:1px solid var(--rule);border-radius:5px;padding:10px 16px">GitHub ↗</a>
         </div>
       </div>
     </section>
@@ -65,9 +78,26 @@ const tools = [
           <div style="border-left:2px solid var(--rule);margin-left:4px;padding:0 0 12px 18px"><span style="font-family:var(--mono);font-size:11px;color:var(--muted)">↓ shipped</span></div>
           <div style="display:flex;gap:12px;align-items:baseline">
             <span style="font-family:var(--mono);font-size:11px;color:var(--ink);font-weight:600;white-space:nowrap">PROJECT</span>
-            <span style="font-family:var(--serif);font-size:15px;color:var(--ink)">Open-source repo &amp; chart</span>
+            <span style="font-family:var(--serif);font-size:15px;color:var(--ink)">A case study, chart, or shipped demo</span>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section style="padding:38px 0;border-bottom:1px solid var(--rule)">
+      <div style="font-family:var(--ui);font-size:12px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent-news);margin-bottom:14px">Selected work</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:22px">
+        {projects.slice(0, 3).map((project) => {
+          const href = project.caseStudy ?? project.repo ?? '/projects';
+          return (
+            <a href={href} class="gt-card" style="display:flex;flex-direction:column;gap:8px;background:var(--paper-2);border:1px solid var(--rule);border-top:3px solid var(--accent);border-radius:3px;padding:18px;text-decoration:none;color:inherit">
+              <div style="font-family:var(--mono);font-size:11px;font-weight:600;color:var(--accent);letter-spacing:0.04em">{project.metric}</div>
+              <h3 style="font-family:var(--serif);font-size:21px;line-height:1.15;font-weight:600;margin:0">{project.title}</h3>
+              <p style="font-size:14px;line-height:1.5;color:var(--muted);margin:0;flex:1">{project.desc}</p>
+              <div style="font-family:var(--mono);font-size:11px;color:var(--muted);border-top:1px solid var(--rule);padding-top:9px">{project.tech}</div>
+            </a>
+          );
+        })}
       </div>
     </section>
 
@@ -75,17 +105,17 @@ const tools = [
       <div>
         <h2 style="font-size:25px;line-height:1.15;letter-spacing:-0.02em;font-weight:600;margin:0 0 16px">The beats</h2>
         <div style="display:flex;flex-direction:column">
-          {beats.map((b, i) => (
+          {beats.map(([name, count], i) => (
             <div style={`display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--rule);${i === beats.length - 1 ? 'border-bottom:1px solid var(--rule);' : ''}padding:11px 0`}>
-              <span style="font-family:var(--serif);font-size:17px;color:var(--ink)">{b.name}</span>
-              <span style="font-family:var(--mono);font-size:12px;color:var(--muted)">{b.count} pieces</span>
+              <span style="font-family:var(--serif);font-size:17px;color:var(--ink)">{name}</span>
+              <span style="font-family:var(--mono);font-size:12px;color:var(--muted)">{count} {count === 1 ? 'piece' : 'pieces'}</span>
             </div>
           ))}
         </div>
       </div>
       <div>
         <h2 style="font-size:25px;line-height:1.15;letter-spacing:-0.02em;font-weight:600;margin:0 0 16px">The toolkit</h2>
-        <p style="font-size:15px;line-height:1.6;color:var(--muted);margin:0 0 16px">What I reach for, and what these pieces are built with.</p>
+        <p style="font-size:15px;line-height:1.6;color:var(--muted);margin:0 0 16px">Technologies represented in the published projects and this site.</p>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
           {tools.map((t) => (
             <span style="font-family:var(--mono);font-size:13px;color:var(--ink);background:var(--paper-2);border:1px solid var(--rule);border-radius:4px;padding:6px 12px">{t}</span>
@@ -93,7 +123,7 @@ const tools = [
         </div>
         <div style="margin-top:26px;background:rgba(176,39,30,0.05);border-left:3px solid var(--accent-news);padding:14px 16px">
           <div style="font-family:var(--ui);font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--accent-news);margin-bottom:6px">Currently</div>
-          <p style="font-family:var(--serif);font-size:15px;line-height:1.55;color:var(--ink);margin:0">Open to data-science roles where the work is rigorous and the explaining matters. If that's you, the résumé's a click away.</p>
+          <p style="font-family:var(--serif);font-size:15px;line-height:1.55;color:var(--ink);margin:0">Open to data-science roles where the work is rigorous and the explaining matters. The resume is available here, and the clearest public sample of the work is the project archive.</p>
         </div>
       </div>
     </section>

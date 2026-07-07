@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import { projects } from '../data/projects.ts';
 
 const feat = projects.find((p) => p.featured) ?? projects[0];
-const rest = projects;
+const rest = feat ? projects.filter((p) => p.slug !== feat.slug) : projects;
 ---
 
 <Layout title="Projects · Wrong Models Only" description="Things I've built, and the results they produced." variant="compact" section="Projects">
@@ -19,14 +19,17 @@ const rest = projects;
     {feat && (
       <section style="display:grid;grid-template-columns:1.5fr 1fr;gap:40px;align-items:center;border-bottom:1px solid var(--rule);padding-bottom:36px;margin-bottom:10px">
         <div style="border-right:1px solid var(--rule);padding-right:40px">
-          <div style="font-family:var(--ui);font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent-news);margin-bottom:12px">Featured · {feat.thread}</div>
+          <div style="font-family:var(--ui);font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent-news);margin-bottom:12px">{feat.kind} · {feat.thread}</div>
           <h2 style="font-size:38px;line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px">{feat.title}</h2>
           <p style="font-family:var(--serif);font-style:italic;font-size:18px;line-height:1.45;color:var(--muted);margin:0 0 16px">{feat.desc}</p>
           <div style="font-family:var(--mono);font-size:13px;color:var(--ink);margin-bottom:14px">{feat.metric} &nbsp;·&nbsp; {feat.tech}</div>
           <div style="display:flex;gap:18px;flex-wrap:wrap">
-            <!-- TODO: link to real case study page once it exists -->
-            <a href="#" class="gt-link" style="font-family:var(--ui);font-size:13px;color:var(--accent);font-weight:600">Read the case study →</a>
-            <a href={feat.repo ?? '#'} class="gt-link" style="font-family:var(--ui);font-size:13px;color:var(--accent-news);font-weight:600">View repository ↗</a>
+            {feat.caseStudy && (
+              <a href={feat.caseStudy} class="gt-link" style="font-family:var(--ui);font-size:13px;color:var(--accent);font-weight:600">Read the case study →</a>
+            )}
+            {feat.repo && (
+              <a href={feat.repo} class="gt-link" style="font-family:var(--ui);font-size:13px;color:var(--accent-news);font-weight:600">View repository ↗</a>
+            )}
           </div>
         </div>
         <div style="background:var(--paper-2);border:1px solid var(--rule);border-top:3px solid var(--accent);padding:24px 22px;text-align:center">
@@ -42,13 +45,14 @@ const rest = projects;
         <div style="font-family:var(--ui);font-size:12px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent-news);margin:30px 0 6px">All projects</div>
         <div style="padding-bottom:80px">
           {rest.map((item) => {
-            const RowTag = item.repo ? 'a' : 'div';
-            const rowProps = item.repo ? { href: item.repo } : { href: '#' };
+            const dest = item.caseStudy ?? item.repo;
+            const RowTag = dest ? 'a' : 'div';
+            const rowProps = dest ? { href: dest } : {};
             return (
               <RowTag class="gt-row" {...rowProps} style="display:grid;grid-template-columns:120px 1fr 200px;gap:26px;align-items:center;border-top:1px solid var(--rule);padding:24px 2px;text-decoration:none;color:inherit">
                 <div style="font-family:var(--serif);font-size:25px;font-weight:600;color:var(--accent);line-height:1">{item.metric}</div>
                 <div>
-                  <div style="font-family:var(--ui);font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent-news);margin-bottom:5px">Deep dive · {item.thread}</div>
+                  <div style="font-family:var(--ui);font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent-news);margin-bottom:5px">{item.kind} · {item.thread}</div>
                   <h3 class="gt-rowtitle" style="font-family:var(--serif);font-size:22px;line-height:1.18;font-weight:600;margin:0 0 5px">{item.title}</h3>
                   <p style="font-size:14px;line-height:1.5;color:var(--muted);margin:0">{item.desc}</p>
                 </div>

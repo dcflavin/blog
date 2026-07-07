@@ -1,0 +1,129 @@
+---
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+---
+
+<ArticleLayout
+  title="Citi Bike demand under uncertainty · Wrong Models Only"
+  description="A probabilistic demand-forecasting case study on 139.6 million Citi Bike trips: conformalized quantile forecasts, verified 80% coverage, and a newsvendor decision layer for bike rebalancing."
+  category="Case study"
+  kind="Probabilistic forecasting"
+  headline="How sure should the bike plan be?"
+  dek="Turning one-day Citi Bike forecasts into decisions under uncertainty — why raw quantile bands lied, how conformalization restored 80% coverage, and when the 90th percentile becomes the truck plan."
+  date="July 2026"
+  meta="Python · LightGBM · scikit-learn · pandas"
+>
+      <p>
+        Every night, Citi Bike's rebalancing trucks move bikes to where tomorrow's riders
+        will want them. Over-forecast a station and you waste truck-hours; under-forecast
+        and a commuter finds an empty dock at 8&nbsp;am. A point forecast can tell the
+        planner what is likely. It cannot answer the operational question by itself:
+        <strong>how many bikes should we stage if being short is much worse than being
+        long?</strong>
+      </p>
+
+      <p>
+        The raw material: every trip the system recorded from January 2023 through May
+        2026 — <strong>139.6 million trips</strong> across ~2,200 stations — plus NOAA
+        daily weather. Twenty gigabytes of raw files, aggregated month-by-month down to a
+        few hundred megabytes of station-day counts before modeling ever started. The
+        companion audit asks which model should own which horizon; this page asks what
+        happens next, when a one-day forecast has to become a decision under uncertainty.
+      </p>
+
+      <img src="/projects/citibike-demand/fig1_daily_series.png" alt="Daily Citi Bike departures, 2023–2026, showing strong annual seasonality and year-over-year growth" loading="lazy" />
+
+      <h2>First, a forecast worth calibrating</h2>
+      <p>
+        The comparison set was fixed before any results were computed: a seasonal-naïve
+        baseline ("same as last Friday"), a ridge regression on calendar and weather
+        features, and LightGBM with lags and rolling levels. Each rung earns its place
+        only by beating the rung below on the same backtest — twelve monthly folds
+        covering June 2025 to May 2026, every model refit on strictly prior data. No
+        random splits: with autocorrelated data, a random test day is surrounded in
+        training by its own near-duplicates, and the backtest becomes fiction.
+      </p>
+
+      <table>
+        <thead>
+          <tr><th>Model</th><th>Station MAE (trips/day)</th><th>Skill vs. naïve</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Seasonal naïve</td><td>77.8</td><td>—</td></tr>
+          <tr><td>Ridge regression</td><td>48.0</td><td>+38%</td></tr>
+          <tr><td><strong>LightGBM</strong></td><td><strong>38.6</strong></td><td><strong>+50%</strong></td></tr>
+        </tbody>
+      </table>
+
+      <h2>The two failures worth more than the wins</h2>
+      <p>
+        <strong>Scale pooling.</strong> My first run pooled the citywide total
+        (~110,000 trips/day) and individual stations (~300/day) into one linear fit.
+        Squared loss let the big series dominate the coefficients, and station error came
+        out 2.8&times; <em>worse</em> than the naïve baseline. The model wasn't broken —
+        the pooling was.
+      </p>
+      <p>
+        <strong>Trees can't extrapolate.</strong> A regression tree predicts an average
+        of what it has seen; it cannot forecast above its training range. With ridership
+        growing every year, the tree model systematically under-forecast — until the
+        target became the <em>ratio</em> of tomorrow to the station's trailing 28-day
+        level. The level comes from the data; the model only predicts "how unusual will
+        tomorrow be." That single change took skill from +5.7% to +50%. It's the
+        tabular-ML analogue of differencing a time series, and it was the most
+        consequential decision in the project.
+      </p>
+
+      <h2>Intervals that mean what they say</h2>
+      <p>
+        A point forecast can't drive a stocking decision — the truck plan needs "how bad
+        might it get." Quantile-loss LightGBM produced 10th/50th/90th percentile
+        forecasts, but the raw 80% band covered only <strong>64%</strong> of actual
+        outcomes: confidently wrong. Rather than hand-tune,
+        <strong>conformalized quantile regression</strong> widens the band by exactly the
+        margin that restores coverage on a held-out calibration window. Result:
+        <strong>79.5% coverage against an 80% target</strong>, stable across months. The
+        honest band is ~43% wider than the overconfident one — that's not a cost, that's
+        the truth surfacing.
+      </p>
+
+      <img src="/projects/citibike-demand/fig8_coverage.png" alt="Bar chart of 80% prediction band coverage by month: raw quantile bands cover ~64%, conformalized bands ~80%" loading="lazy" />
+
+      <p>
+        Why the 90th percentile matters: if a stranded rider costs ~9&times; an idle
+        truck-slot, the newsvendor rule says the optimal plan covers exactly the 90th
+        percentile of demand. The quantile forecast <em>is</em> the staffing decision —
+        which is what the one-page <a href="/projects/citibike-demand/ops_memo.pdf">ops
+        memo</a> demonstrates on a real day (forecast 171.3k trips; actual 172.5k).
+      </p>
+
+      <img src="/projects/citibike-demand/fig7_system_forecast.png" alt="System-level forecast vs actual with 80% prediction band over the full test year" loading="lazy" />
+
+      <h2>What this page leaves to the audit</h2>
+      <p>
+        The broader model-selection story — weather features, station granularity,
+        horizon handoffs, and why simple baselines win farther out — belongs in the
+        <a href="/projects/citibike-forecast-audit">companion audit</a>. Here LightGBM
+        is the working forecast generator. The distinctive question is how to wrap that
+        forecast in calibrated uncertainty and choose the quantile that matches the
+        operating cost of being wrong.
+      </p>
+
+      <h2>What's disclosed, not buried</h2>
+      <ul>
+        <li>The backtest uses realized weather as a stand-in for a day-ahead forecast, so
+        reported skill is an upper bound on deployable skill.</li>
+        <li>Observed trips are demand censored by supply: an empty dock records zero
+        departures no matter how many riders walked away.</li>
+        <li>The median forecast runs slightly low during steep seasonal ramps
+        (June/November/March), where a trailing 28-day level lags — the noted next
+        iteration is a ramp-aware level estimate.</li>
+      </ul>
+
+      <p>
+        The <a href="/projects/citibike-forecast-audit">companion audit</a> asks
+        which forecast should own which decision horizon. This page asks how a one-day
+        forecast becomes an operational decision once uncertainty and asymmetric costs
+        are visible. The one-page decision layer is the
+        <a href="/projects/citibike-demand/ops_memo.pdf">ops memo (PDF)</a>.
+      </p>
+</ArticleLayout>

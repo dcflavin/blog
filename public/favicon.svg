@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="10" fill="#f6f3ea"/>
+  <path d="M10 12h44v40H10z" fill="#fcfaf3" stroke="#1b1a16" stroke-width="3"/>
+  <path d="M16 21h32M16 31h32M16 41h21" stroke="#b0271e" stroke-width="4" stroke-linecap="square"/>
+  <text x="32" y="58" text-anchor="middle" font-family="Georgia,serif" font-size="10" font-weight="700" fill="#1e4e8c">WMO</text>
+</svg>

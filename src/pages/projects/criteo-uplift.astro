@@ -1,0 +1,92 @@
+---
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+---
+
+<ArticleLayout
+  title="Who should get the ad? · Wrong Models Only"
+  description="A/B testing and uplift modeling on a real 14M-user randomized experiment: verification, doubly-robust effect estimates, and a targeting policy that keeps 77% of the lift at 30% of the cost."
+  category="Case study"
+  kind="Experimentation & uplift"
+  headline="Who should get the ad?"
+  dek="A 14-million-user randomized advertising experiment, taken apart properly: verify the randomization, adjust the estimate, model individual uplift — and find that 10% of users carry 64% of the entire campaign’s effect."
+  date="July 2026"
+  meta="Python · LightGBM · scikit-learn"
+>
+      <p>
+        The Criteo uplift dataset is one of the few public records of a real, large-scale
+        randomized experiment: 13.98 million users, an 85/15 treatment/control split, and
+        two outcomes (site visit, conversion). Most A/B-test writeups start at "the
+        p-value was..." This one starts earlier, because <strong>an experiment you
+        haven't audited is a rumor.</strong>
+      </p>
+
+      <h2>Step 1: trust, but verify</h2>
+      <p>
+        The assignment ratio matched the documented design exactly (85.0000% — so
+        exactly it reveals the public file was subsampled to hit it). The covariate
+        balance was more interesting: 8 of 12 user features differ across arms by
+        standardized mean differences of 0.01–0.05. Every conventional checklist calls
+        that "fine" (the usual threshold is 0.1). But with 14 million users those
+        differences are statistically unambiguous — and they turn out to matter.
+      </p>
+
+      <h2>Step 2: the readout, naive vs. adjusted</h2>
+      <p>
+        The naive difference in means says the ads lift conversion by +0.115pp on a
+        0.194% base. A doubly-robust estimate (AIPW with the known randomization
+        propensity and per-arm outcome models) says <strong>+0.100pp</strong> — the
+        "fine" covariate imbalance was inflating the naive estimate by roughly 13%,
+        and by 25% on the visit outcome. Adjustment also cut the variance by 11–25%,
+        for free. Two other numbers a readout should always include: the design's
+        minimum detectable effect (4.8% relative on conversion — this experiment was
+        big enough for its question), and the exposure rate — only <strong>3.6% of
+        treated users ever actually saw an ad</strong>, so all effects here are
+        intent-to-treat, and per-<em>reached</em>-user effects are far larger.
+      </p>
+
+      <h2>Step 3: from "does it work" to "for whom"</h2>
+      <p>
+        A T-learner (separate LightGBM models for the treated and control response,
+        uplift = the difference) was trained on 70% of users and validated on the
+        untouched 30% — where, because assignment is randomized, each score decile's
+        <em>actual</em> treatment effect can be measured directly. The ranking is real:
+        measured uplift in the top decile is +79 conversions per 10,000 users, ~20&times;
+        the population average.
+      </p>
+
+      <img src="/projects/criteo-uplift/fig_deciles.png" alt="Actual vs predicted conversion uplift by score decile: effect concentrated in decile 10, and a disclosed model artifact in decile 1" loading="lazy" />
+
+      <p>
+        The decile chart also contains the project's most instructive failure: the model
+        predicts <em>negative</em> uplift for its bottom decile — "sleeping dogs" the ad
+        would supposedly repel. The held-out data disagrees: those users respond mildly
+        <em>positively</em> (+23/10k, confidence interval excluding zero). That's a
+        known T-learner artifact at the extremes of the score distribution, and it comes
+        with a policy warning: use this model to prioritize, never to blacklist.
+      </p>
+
+      <h2>Step 4: the payoff</h2>
+
+      <img src="/projects/criteo-uplift/fig_qini.png" alt="Qini curve: uplift-ranked targeting captures most incremental conversions within the first 10-30% of the population" loading="lazy" />
+
+      <p>
+        The Qini curve converts the ranking into money: targeting the top
+        <strong>10%</strong> of users by predicted uplift captures <strong>64%</strong>
+        of everything the full campaign achieves — 6.4&times; the incremental
+        conversions per impression. The top <strong>30%</strong> keeps
+        <strong>77%</strong> at 2.6&times; efficiency. The one-page
+        <a href="/projects/criteo-uplift/exec_memo.pdf">recommendation memo</a> puts
+        that in marketing-leadership language, artifact warning included.
+      </p>
+
+      <h2>Disclosed, not buried</h2>
+      <ul>
+        <li>The model over-predicts uplift magnitude ~2&times; at the top; the ranking
+        validates, the calibration doesn't. Rank with it, don't forecast with it.</li>
+        <li>All effects are intent-to-treat under 3.6% exposure; reach, not persuasion,
+        may be the binding constraint.</li>
+        <li>The policy numbers come from one held-out split of one experiment; the memo's
+        recommended next step is a production pilot with its own holdout, not a
+        rollout.</li>
+      </ul>
+</ArticleLayout>

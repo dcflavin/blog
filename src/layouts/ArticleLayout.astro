@@ -1,0 +1,453 @@
+---
+// ArticleLayout — the shared article shell for posts AND project case
+// studies. One place for: reading-progress bar, kicker/headline/dek,
+// byline, prose typography (paragraphs, headings, figures, tables,
+// images, code), tags row, and the author band. Pages supply only the
+// prose content via the default slot.
+//
+//   <ArticleLayout
+//     title="…page <title>…" description="…" section="Projects"
+//     category="Case study" kind="Forecast evaluation"
+//     headline="Which forecast should you trust?"
+//     dek="…" date="July 2026" meta="Python · XGBoost"
+//     tags={['forecasting']}>
+//     <p>…prose…</p>
+//   </ArticleLayout>
+import Layout from './Layout.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  section?: string;
+  category: string;
+  kind?: string;
+  headline: string;
+  dek?: string;
+  date: string;
+  /** extra byline segment: tech stack, read time, … */
+  meta?: string;
+  tags?: string[];
+}
+
+const {
+  title,
+  description,
+  section = 'Projects',
+  category,
+  kind,
+  headline,
+  dek,
+  date,
+  meta,
+  tags = [],
+} = Astro.props;
+---
+
+<Layout variant="compact" section={section} title={title} description={description}>
+  <div id="gt-progress"></div>
+
+  <article class="article-shell">
+    <div class="article-header">
+      <div class="kicker">
+        <span class="kicker-cat">{category}</span>
+        {kind && (
+          <>
+            {' '}· <span class="kicker-kind">{kind}</span>
+          </>
+        )}
+      </div>
+      <h1>{headline}</h1>
+      {dek && <p class="dek">{dek}</p>}
+    </div>
+
+    <div class="byline">
+      <span>
+        <span class="byline-name">By Daniel Flavin</span>
+        &nbsp;·&nbsp; {date}
+        {meta && (
+          <>
+            &nbsp;·&nbsp; {meta}
+          </>
+        )}
+      </span>
+    </div>
+
+    <div class="prose">
+      <slot />
+    </div>
+
+    {tags.length > 0 && (
+      <div class="tags-row">
+        <span class="tags-label">Filed under</span>
+        {tags.map((tag) => (
+          <span class="tag-pill">{tag}</span>
+        ))}
+      </div>
+    )}
+  </article>
+
+  <div class="author-band">
+    <div class="author-inner">
+      <div class="author-avatar">DF</div>
+      <div>
+        <div class="author-kicker">About the writer</div>
+        <div class="author-name">Daniel Flavin</div>
+        <p class="author-bio">
+          Data scientist and science writer. Builds models for a living and
+          explanations for fun — and runs Wrong Models Only, a one-person
+          paper about how the world actually works.
+        </p>
+        <div class="author-links">
+          <a href="/" class="gt-link">More writing</a> ·
+          <a href="/projects" class="gt-link">Projects</a> ·
+          <a href="/cv/daniel-flavin-resume.pdf" class="gt-link">Resume</a> ·
+          <a href="mailto:dcflavin@gmail.com" class="gt-link">Email</a> ·
+          <a href="https://www.linkedin.com/in/daniel-flavin/" class="gt-link">LinkedIn</a> ·
+          <a href="https://github.com/dcflavin" class="gt-link">GitHub</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  const el = document.getElementById('gt-progress');
+  function onScroll() {
+    if (!el) return;
+    const h = document.documentElement;
+    const max = h.scrollHeight - h.clientHeight;
+    el.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0).toFixed(1) + '%';
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+</script>
+
+<style>
+  #gt-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 0%;
+    background: var(--accent-news);
+    z-index: 1100;
+    transition: width 90ms linear;
+  }
+
+  .article-shell {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 50px 28px 0;
+  }
+
+  .article-header {
+    text-align: center;
+  }
+
+  .kicker {
+    font-family: var(--ui);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .kicker-cat {
+    color: var(--accent-news);
+  }
+  .kicker-kind {
+    color: var(--accent);
+  }
+
+  .article-header h1 {
+    font-family: var(--serif);
+    font-size: 50px;
+    line-height: 1.03;
+    letter-spacing: -0.025em;
+    font-weight: 600;
+    margin: 0 0 18px;
+  }
+
+  .dek {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 22px;
+    line-height: 1.42;
+    color: var(--muted);
+    margin: 0 auto;
+    max-width: 30em;
+  }
+
+  .byline {
+    border-top: 3px double var(--ink);
+    border-bottom: 1px solid var(--rule);
+    padding: 13px 0;
+    margin: 26px 0 38px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-family: var(--ui);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+  }
+  .byline-name {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .prose {
+    max-width: 720px;
+    margin: 0 auto;
+    font-size: 19px;
+    line-height: 1.72;
+    font-family: var(--serif);
+  }
+
+  .prose :global(p) {
+    font-size: 19px;
+    line-height: 1.72;
+    margin: 0 0 22px;
+  }
+
+  .prose > :global(p:first-of-type)::first-letter {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 3.2em;
+    line-height: 0.74;
+    float: left;
+    padding: 8px 9px 0 0;
+    color: var(--accent);
+  }
+
+  .prose :global(h2) {
+    font-family: var(--serif);
+    font-size: 27px;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+    margin: 38px 0 14px;
+  }
+
+  .prose :global(h3) {
+    font-family: var(--serif);
+    font-size: 21px;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    font-weight: 600;
+    margin: 30px 0 12px;
+  }
+
+  .prose :global(blockquote) {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 29px;
+    line-height: 1.28;
+    letter-spacing: -0.01em;
+    border-left: 3px solid var(--accent-news);
+    padding: 2px 0 2px 24px;
+    margin: 36px 0;
+    color: var(--ink);
+  }
+
+  .prose :global(pre) {
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 1.62;
+    background: #fbf6ea;
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 16px 18px;
+    overflow: auto;
+    color: var(--ink);
+    margin: 0 0 22px;
+  }
+
+  .prose :global(code) {
+    font-family: var(--mono);
+    font-size: 0.88em;
+  }
+
+  .prose :global(pre code) {
+    font-size: 1em;
+    background: none;
+    padding: 0;
+  }
+
+  .prose :global(img) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .prose :global(figure) {
+    margin: 34px 0;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: var(--paper-2);
+    padding: 22px 24px;
+  }
+
+  .prose :global(figure svg) {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .prose :global(figcaption) {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 14px;
+    line-height: 1.5;
+  }
+
+  .prose :global(figcaption strong) {
+    color: var(--ink);
+  }
+
+  .prose :global(.table-scroll) {
+    overflow-x: auto;
+    margin: 0 0 22px;
+  }
+
+  .prose :global(table) {
+    border-collapse: collapse;
+    width: 100%;
+    font-family: var(--ui);
+    font-size: 14px;
+    line-height: 1.45;
+    margin: 0 0 22px;
+  }
+
+  .prose :global(.table-scroll table) {
+    margin: 0;
+    min-width: 540px;
+  }
+
+  .prose :global(th) {
+    text-align: left;
+    font-weight: 600;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    padding: 8px 14px 8px 0;
+  }
+
+  .prose :global(td) {
+    border-bottom: 1px solid var(--rule);
+    padding: 8px 14px 8px 0;
+  }
+
+  .prose :global(ul),
+  .prose :global(ol) {
+    font-size: 19px;
+    line-height: 1.72;
+    margin: 0 0 22px;
+    padding-left: 26px;
+  }
+
+  .prose :global(li) {
+    margin: 0 0 8px;
+  }
+
+  .prose :global(a) {
+    color: var(--accent);
+  }
+
+  .prose :global(em) {
+    font-style: italic;
+  }
+
+  .prose :global(strong) {
+    font-weight: 600;
+  }
+
+  .tags-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+    margin: 38px 0 60px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--ui);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+
+  .tags-label {
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .tag-pill {
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 3px 10px;
+    color: var(--muted);
+  }
+
+  .author-band {
+    border-top: 1px solid var(--rule);
+    background: var(--paper-2);
+    margin-top: 60px;
+  }
+
+  .author-inner {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 30px 28px;
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+  }
+
+  .author-avatar {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--paper);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+    flex: none;
+  }
+
+  .author-kicker {
+    font-family: var(--ui);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-news);
+    margin-bottom: 5px;
+  }
+
+  .author-name {
+    font-family: var(--serif);
+    font-size: 19px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .author-bio {
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--muted);
+    margin: 0 0 8px;
+    max-width: 48em;
+  }
+
+  .author-links {
+    font-family: var(--ui);
+    font-size: 12px;
+    color: var(--accent);
+  }
+</style>

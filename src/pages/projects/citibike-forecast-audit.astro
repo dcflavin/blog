@@ -1,0 +1,430 @@
+---
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+import figHorizonRace from '../../../public/projects/citibike-forecast-audit/figs/horizon_race.svg?raw';
+import figGranularityFlip from '../../../public/projects/citibike-forecast-audit/figs/granularity_flip.svg?raw';
+import figRainDayAblation from '../../../public/projects/citibike-forecast-audit/figs/rain_day_ablation.svg?raw';
+import figContextLadder from '../../../public/projects/citibike-forecast-audit/figs/context_ladder.svg?raw';
+import figCostAccuracy from '../../../public/projects/citibike-forecast-audit/figs/cost_accuracy.svg?raw';
+---
+
+<ArticleLayout
+  title="Which forecast should you trust? · Wrong Models Only"
+  description="A granularity-and-horizon audit of ten demand-model families on 110M Citi Bike trips: the best short-range model is the worst at annual totals, nothing honest beats 'same day last year' at 90 days, and the final champion is the arithmetic mean."
+  category="Case study"
+  kind="Forecast evaluation"
+  headline="Which forecast should you trust?"
+  dek="A granularity-and-horizon audit of demand models — ten model families, 1,481 Citi Bike stations, 3.5 years (~110 million trips), one designed comparison. The answer changes depending on which decision you ask it to serve."
+  date="July 2026"
+  meta="Python · XGBoost · statsforecast · Chronos (torch-xpu)"
+  tags={['forecasting', 'model evaluation', 'foundation models']}
+>
+      <div class="tldr">
+        <p><strong>TL;DR</strong> — Citi Bike publishes every trip taken in
+        its New York City bike-share system — 110 million rentals across
+        1,481 stations. That makes it a rich, real-world field for
+        forecasting approaches to compete on: classical statistics, machine
+        learning, zero-shot foundation models, and naive lookups, each
+        predicting station demand from one day to ninety days ahead. The
+        point of the competition is not to crown a winner but to map each
+        approach's strengths and weaknesses — because different operational
+        decisions (tomorrow's rebalancing plan, the quarterly review, next
+        year's capacity buy) need different things from a forecast. Five
+        findings:</p>
+        <ul>
+          <li><strong>The best model for tomorrow is the worst at the annual
+          total.</strong> The machine-learning model has the lowest day-ahead
+          error, but sum its daily forecasts over a year and they drift 1.2%
+          off reality per station — six times the drift of a plain 1970s
+          statistical model.</li>
+          <li><strong>At long range, nothing honest beat "check what happened
+          last year."</strong> A simple lookup — average the same weekday one
+          year earlier — was never significantly beaten at 90 days out by any
+          model that used only honestly available information. Five
+          purpose-built challengers tried.</li>
+          <li><strong>The data mattered more than the algorithm.</strong>
+          Take the weather inputs away from the machine-learning model and it
+          loses to the 1970s model. Give an off-the-shelf AI model the same
+          inputs the best trained model gets, and — with zero training on
+          bike data — they tie at every horizon.</li>
+          <li><strong>Every "why" was tested by experiment, not
+          storytelling.</strong> Each explanation for a model's advantage was
+          turned into a prediction and then tested by removing the suspected
+          ingredient — and the advantages appeared and vanished exactly where
+          predicted.</li>
+          <li><strong>The overall winner is the average of two models'
+          forecasts.</strong> Adding the two best entrants together and
+          dividing by two — no training, no tuning — beat everything,
+          including both of its parents.</li>
+        </ul>
+        <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>Final standings</th><th>Error, 1 day out</th><th>Error, 90 days out</th><th>Training cost</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>50/50 blend of the two models below</td><td><strong>16.7%</strong></td><td><strong>23.2%</strong></td><td>0 s beyond its parents</td></tr>
+            <tr><td>XGBoost + weather + last-year inputs †</td><td>17.8%</td><td>25.1%</td><td>71 s</td></tr>
+            <tr><td>Chronos-2 (AI, zero training) + weather †</td><td>18.2%</td><td>25.5%</td><td>0 s (517 s inference)</td></tr>
+            <tr><td>XGBoost + weather †</td><td>19.0%</td><td>29.9%</td><td>39 s</td></tr>
+            <tr><td><strong>"Same day last year" lookup</strong></td><td>30.4%</td><td><strong>29.3%</strong></td><td>0 s</td></tr>
+            <tr><td>Chronos-Bolt (AI, zero training)</td><td>21.2%</td><td>33.6%</td><td>0 s</td></tr>
+            <tr><td>ARIMA (classical statistics)</td><td>21.8%</td><td>62.6%</td><td>193 s</td></tr>
+            <tr><td>Trailing 8-week average</td><td>31.5%</td><td>65.5%</td><td>~0 s</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="fn">Error is WAPE: for every 100 rides that happened, how
+        many rides' worth the forecast missed by. † marks models fed the
+        target day's <em>actual</em> weather — a fair stand-in for a weather
+        forecast one day out, impossible knowledge 90 days out. Models
+        without it are called <em>clean</em>. The lookup is the best 90-day
+        forecast any clean entrant achieved. All standings were verified
+        with bootstrap confidence intervals.</p>
+      </div>
+
+      <h2>The question</h2>
+      <p>
+        This is a solo, self-directed study on public Citi Bike trip data, built
+        over several weeks as a portfolio case study rather than employer work.
+      </p>
+      <p>
+        Demand forecasts get consumed at different grains by different decisions:
+        tomorrow's rebalancing plan needs station-day numbers, a quarterly ops review
+        needs region-month, and capacity planning needs station-year. The standard
+        bake-off — one metric, one horizon, one winner — answers none of those
+        directly. This is a designed comparison built to answer the question teams
+        actually face: <strong>which class of model should own which decision?</strong>
+      </p>
+      <p>
+        To make the error metric concrete: WAPE of 23% means that for every 100
+        rides that happened, the forecast misallocated 23 rides' worth. At a busy
+        200-ride/day station, the gap between the 23% champion and a 30% baseline is
+        roughly 14 bikes a day of misallocated truck capacity — every day, at each
+        of the hundreds of stations that size.
+      </p>
+      <p>
+        The contestants, spanning paradigms on purpose. From classical statistics:
+        per-station <strong>ARIMA</strong> (a 1970s workhorse that projects the
+        recent past forward), plus AutoETS, AutoARIMA, MSTL, and a harmonic
+        regression with weather inputs. From machine learning:
+        <strong>XGBoost</strong>, a gradient-boosted tree model — "the tree" from
+        here on — trained on all 1,481 stations at once, with calendar and weather
+        features, in several variants so features can be added and removed cleanly.
+        From the AI shelf: <strong>Chronos-Bolt and Chronos-2</strong>, foundation
+        models — neural networks pre-trained by Amazon on millions of unrelated
+        time series (sales, traffic, electricity), used here <em>zero-shot</em>:
+        they see the bike data only at prediction time and are never trained on it.
+        And two deliberately dumb baselines: "same as last week," and the
+        <strong>last-year lookup</strong> — the average of the same weekday one year
+        earlier. Every model predicts every station at horizons from 1 to 90 days.
+      </p>
+
+      <figure role="img" aria-label="Line chart of forecast error versus horizon for seven models. The blend is best at every horizon; the flat last-year-lookup line crosses the entire clean field by 56 days while ARIMA and the trailing average collapse past 60%.">
+        <Fragment set:html={figHorizonRace} />
+        <figcaption><strong>The horizon race.</strong> Station-day forecast
+        error from 1 to 90 days ahead. † = fed the target day's actual
+        weather. The flat last-year-lookup line crosses the entire clean
+        field by day 56; uncertainty bands are in the interactive version
+        below.</figcaption>
+      </figure>
+
+      <h2>Evaluation design (where these comparisons usually go wrong)</h2>
+      <ul>
+        <li><strong>One predictions table</strong> — every model × 1,481 stations ×
+        the same eval year (Jun 2025–May 2026), so any aggregation (station-day,
+        region-day, system-day, station-year) is a groupby, not a rerun.</li>
+        <li><strong>Horizon sweep</strong> at 1, 7, 14, 28, 56, and 90 days ahead,
+        with forecast start dates rotated every 8 days so no weekday is favored;
+        all models scored on matched forecast/target pairs.</li>
+        <li><strong>No time travel</strong>: every prediction uses only data
+        available before the day being predicted — models are never refit on
+        future data, and lag features are shifted to match the horizon. The one
+        deliberate exception is weather: models marked † get the target day's
+        actual weather, which is a fair stand-in for a forecast at 1 day ahead and
+        impossible knowledge at 90. So every weather model also runs
+        <em>clean</em> (without it), at every horizon, and long-range conclusions
+        are drawn from the clean runs.</li>
+        <li><strong>Cost ledger</strong>: wall-clock time, CPU, and memory recorded
+        per model, because "0.5 points more accurate" is not a conclusion until you
+        know it cost 40× the compute.</li>
+        <li><strong>Uncertainty on every headline gap</strong>: bootstrap confidence
+        intervals (2,000 draws), resampled at the level where errors actually
+        correlate — whole days or whole forecast starts, never station-days, since
+        one rainstorm moves 1,400 stations together and resampling station-days
+        would fake precision. Two apparent wins got demoted to ties by this step;
+        they're reported as ties.</li>
+      </ul>
+
+      <h2>Results</h2>
+
+      <h3>1. The best model for tomorrow is the worst at the annual total</h3>
+      <p>
+        Predicting tomorrow, station by station, the tree wins: 18.4% error versus
+        20.3% for ARIMA and 30.0% for the trailing average — and its edge is
+        biggest at high-traffic stations, where the trips actually are. But add up
+        each model's 365 daily forecasts into a yearly total per station, and the
+        standings invert. ARIMA's totals land within <strong>0.2%</strong> of
+        reality at the median station; the tree's are off by 1.2% — six times the
+        drift, and consistently <em>low</em> at growing stations. The reason is
+        mechanical, not mysterious: the tree forecasts tomorrow as a ratio to the
+        station's recent average, which is structurally a bet that next month looks
+        like last month, so where ridership is growing it always lags reality.
+        ARIMA projects the trend forward by construction, so its errors cancel over
+        a year instead of accumulating. <em>Decision consequence: the model that
+        plans tomorrow's trucks should not sign off on next year's dock purchases —
+        the best short-range shot and the best long-range bookkeeper are different
+        models.</em>
+      </p>
+
+      <figure role="img" aria-label="Scatter plot of day-ahead error against annual drift for four models: the daily champion XGBoost has the highest annual drift, ARIMA the lowest.">
+        <Fragment set:html={figGranularityFlip} />
+        <figcaption><strong>Best daily shot ≠ best annual bookkeeper.</strong>
+        Down and to the left is better. The day-ahead champion drifts five
+        times more over a year than the 1970s model.</figcaption>
+      </figure>
+
+      <h3>2. Models that lean on the recent past all fail the same way, at the same range</h3>
+      <p>
+        ARIMA, anchored to the latest data, wins at 1 day ahead; by 7 days the tree
+        leads, and the gap widens from there. By 90 days, every model whose only
+        idea is "the future resembles the recent past" collapses into the same
+        failure — ARIMA at 62.6% error, the trailing average at 65.5% — because a
+        forecast made in February simply doesn't know what May is like. Give a
+        model a picture of the annual cycle (MSTL, which explicitly decomposes the
+        year's shape) and the 90-day error drops to 35.5%, at some cost to
+        short-range sharpness. <em>Decision consequence: assign model ownership by
+        horizon — and the handoff point is measurable, at about a week.</em>
+      </p>
+
+      <h3>3. At long range, nothing honest beat "check what happened last year"</h3>
+      <p>
+        The last-year lookup — no model, just the average of the same weekday one
+        year earlier — scores roughly 29–30% error at <em>every</em> horizon, by
+        construction: its accuracy doesn't depend on how far ahead you ask. At 90
+        days that flat line beats every clean model in the field by a statistically
+        significant margin (5.7 points better than the tree [2.4, 9.6], 4.2
+        better than the AI model [0.7, 7.9]). Across the entire study,
+        <strong>no entrant restricted to
+        honestly available information ever significantly beat the lookup at
+        ninety days</strong> — five purpose-built challengers tried. Catching this
+        was the most important result in the study: this baseline was nearly left
+        out of the field, and every long-range claim would have been inflated
+        without it. <em>Decision consequence: past about six weeks, spend the
+        complexity budget on monitoring, not modeling.</em>
+      </p>
+
+      <h3>4. The weather data earns its keep on 58 days of the year</h3>
+      <p>
+        Retrain the tree without its weather inputs and the average barely moves —
+        about 1 point worse on ordinary days. On rainy days it's <strong>13 points
+        worse</strong>. Averaged feature-importance scores hide this completely:
+        the weather data is insurance for the hard days, not a general boost. The
+        ablation also settles an "AI vs. classical" talking point: without weather,
+        the tree doesn't just tie the 1970s model, it <em>loses</em> to it (by a
+        small but statistically real 0.7 points). The tree's headline advantage was
+        never the algorithm — it was that one contestant got to read the weather
+        and the other didn't. One more check that the weather value is real
+        behavior and not model artifact: a separate analysis of the same system,
+        built two years earlier with different methods, measured which stations'
+        riders are most weather-sensitive — and the stations where weather features
+        help the model most are the same stations (correlation +0.54). Two
+        independent methods drew the same map.
+      </p>
+
+      <figure role="img" aria-label="Grouped bar chart: removing weather features costs about one point of error on ordinary days and thirteen points on rain days.">
+        <Fragment set:html={figRainDayAblation} />
+        <figcaption><strong>Weather features are tail-day insurance.</strong>
+        The same model with and without weather inputs: ~1 point apart on
+        ordinary days, 13 points apart on rain days.</figcaption>
+      </figure>
+
+      <p>
+        The reverse experiment makes the point from the other side: give a
+        per-station classical model the <em>same</em> weather inputs the tree gets,
+        and at 1 day ahead it comes within 1.4 points of the tree. At 90 days,
+        though, it trails by 19 points — what remains, once the information is
+        equalized, is the value of the tree learning all 1,481 stations at once
+        instead of one at a time. <em>Decision consequence: at short range, buy
+        better data before a better algorithm; at long range, pooling across
+        stations is the architectural choice that pays.</em>
+      </p>
+
+      <h3>5. Why does an AI model that has never seen a bicycle do so well? We tested it.</h3>
+      <p>
+        Chronos-Bolt — used zero-shot, no training on bike data — significantly
+        beats every trained model at 28–56 days ahead and ties them at 90, after
+        three minutes on a consumer GPU. Suspicious. Our hypothesis: the model is
+        handed the last 512 days of each station's history as input, that window
+        <em>contains last spring</em>, and the transformer is smart enough to look
+        it up — retrieval, not foresight. The test: shorten its input window to 256
+        days, so last year falls out of view. Its 90-day error collapses from 33.6%
+        to 48.6% while its 1-day error doesn't move. The advantage was the memory,
+        and the experiment — not a plausible story — is what says so.
+      </p>
+
+      <figure role="img" aria-label="Bar chart of 90-day error for four input-window lengths across two Chronos models, forming a staircase: more memory, less error, with the last-year lookup line as reference.">
+        <Fragment set:html={figContextLadder} />
+        <figcaption><strong>Memory is the model.</strong> Two architectures,
+        four input windows: 90-day skill tracks whether last year fits in
+        the model's memory, not which model it is.</figcaption>
+      </figure>
+
+      <h3>6. The explanation made a prediction, and the prediction held</h3>
+      <p>
+        If the AI model's edge is really "it can see last year," the edge should be
+        erasable: hand the tree the same information — last year's counts as three
+        extra input columns — and the gap should close. It did, exactly: the AI
+        model's significant mid-range lead over the clean tree became a statistical
+        tie (−1.2 points [−3.8, +1.5]), and the upgraded tree noses ahead at 90
+        days. Two side results came free. The tree with weather <em>and</em>
+        last-year columns became the strongest single model at every horizon —
+        for 71 seconds of training. And the humbling one: even that tree, given
+        the lookup's own numbers as inputs, still could not significantly beat
+        the raw lookup at 90 days (+4.2 points [−0.1, +9.7]).
+      </p>
+
+      <h3>7. Equal information, equal accuracy — the study's tidiest result</h3>
+      <p>
+        Chronos-2, the newer and smaller foundation model, can accept side
+        information — so it enables the cleanest experiment in the study. Fed the
+        same weather inputs the best tree gets (still zero training on bike data),
+        it ties that tree at <em>every single horizon</em> — every difference
+        within the error bars. A model trained on 1.8 million station-days of this
+        system and a model that has never seen a bicycle, given the same
+        information, are the same forecaster. Its input window told the same story
+        as before: at the same 512-day window it matches its older sibling
+        (architecture upgrade bought nothing), and only with 1,024 days — two
+        winters to average instead of one — does it set the zero-shot record.
+        <em>Decision consequence: for a new deployment with no training pipeline, a
+        zero-shot foundation model plus a data feed reaches parity with a tuned
+        in-house model — build-vs-buy is now an empirical question, and here it's a
+        wash on accuracy and a win on time-to-first-forecast.</em>
+      </p>
+
+      <h3>8. The overall winner is the arithmetic mean</h3>
+      <p>
+        Average the best tree's forecast with the AI model's forecast, fifty-fifty
+        — two columns that already existed, zero training — and the result beats
+        everything, at every horizon, including both of its parents (at 90 days,
+        +1.9 points versus the better parent [0.5, 3.2]; significantly so from
+        two weeks out). The control experiment explains why: blending the
+        two <em>clean</em> models only ties them. Averaging pays when the parents
+        make <em>different</em> mistakes — the weather-fed pair err differently
+        because they use their shared information differently, while the clean pair
+        lean on the same last-year signal and average to nothing new. One more
+        zero-training experiment closed the loop: adjusting the last-year lookup
+        for how busy this year has been helps at 1 day (+3.1 points) and
+        <em>hurts</em> at 90 (−3.9) — the lookup wins long-range <em>because</em>
+        it ignores the recent past, not despite it. <em>Decision consequence:
+        before buying any new model, average the two you have — it was the cheapest
+        accuracy in the entire study.</em>
+      </p>
+
+      <figure role="img" aria-label="Scatter plot of compute cost on a log scale against 90-day error for fifteen models, showing no correlation between cost and accuracy.">
+        <Fragment set:html={figCostAccuracy} />
+        <figcaption><strong>What accuracy costs: nothing, apparently.</strong>
+        Compute for one full 90-day forecast sweep against 90-day error —
+        uncorrelated. The podium is a sub-second lookup, a 71-second tree,
+        and their average.</figcaption>
+      </figure>
+
+      <h2>Explore the race yourself</h2>
+      <p>
+        Every entrant, every horizon, with uncertainty bands — toggle models on and
+        off, or switch between the story view and the final standings:
+      </p>
+      <iframe
+        class="race-frame"
+        src="/projects/citibike-forecast-audit/horizon.html"
+        title="Interactive horizon race: forecast error by horizon for all 20 entrants"
+        loading="lazy"
+      ></iframe>
+      <p>
+        (Or open the <a href="/projects/citibike-forecast-audit/horizon.html">full-page
+        version</a>.)
+      </p>
+
+      <h2>What I'd take to production</h2>
+      <ul>
+        <li><strong>Day-ahead rebalancing:</strong> the tree with weather and
+        last-year inputs (result 6), with conformalized quantile bands for the
+        service-level decision. In the
+        <a href="/projects/citibike-demand">companion study</a>, raw 80% bands
+        covered only 64% of outcomes; conformalization restored coverage to
+        79.5%. Blend with Chronos-2 where the inference budget allows (result
+        8).</li>
+        <li><strong>Weekly-to-monthly planning:</strong> same model, weather
+        dropped beyond the range real forecasts can cover.</li>
+        <li><strong>Anything past ~6 weeks:</strong> the last-year lookup — the
+        best trained model only ties it there, and the lookup is auditable by
+        anyone in the room — with the saved complexity budget spent on
+        monitoring.</li>
+        <li><strong>Annual capacity:</strong> bias-audited per class of station;
+        never the raw tree output at growing stations (result 1).</li>
+        <li><strong>Monitoring and feedback:</strong> retrain the tree monthly
+        (71 seconds makes the cadence free); track rolling 28-day error against
+        the lookup as a drift alarm — the lookup is the natural fallback precisely
+        because it cannot drift; and re-run the annual-bias audit quarterly, since
+        result 1 says daily accuracy will not warn you when annual bias
+        appears.</li>
+      </ul>
+
+      <h2>What this case study demonstrates</h2>
+      <p>
+        Evaluation design under leakage pressure (rolling forecast starts,
+        horizon-shifted features, impossible knowledge flagged and quarantined);
+        uncertainty discipline (bootstrap intervals sized to the real correlation
+        structure, with two headline claims demoted to ties and reported as such);
+        testing explanations by experiment rather than narration (the input-window
+        ablations, the predicted falsification in result 6); cost-aware model
+        selection (a wall-clock ledger beside every accuracy claim); and production
+        judgment — including the willingness to recommend a zero-parameter lookup
+        over my own best model where the evidence says so.
+      </p>
+
+      <h2>Limitations</h2>
+      <p>
+        Actual weather stands in for weather forecasts, so reported skill is an
+        upper bound (archived NWS forecasts are the natural next experiment).
+        Observed trips are demand censored by supply: an empty dock records zero
+        departures no matter how many riders walked away. The eval year is one draw
+        of NYC weather and one network regime. And the two strongest entrants (the
+        upgraded tree and the blend) were designed after other results were known —
+        I'd confirm both on a fresh test year before staking a real decision on
+        them.
+      </p>
+
+      <p>
+        <em>Stack: pandas/pyarrow pipelines, statsmodels &amp; statsforecast,
+        XGBoost, Chronos on Intel Arc via torch-xpu. ~540k-row reproducible
+        predictions table.</em>
+      </p>
+</ArticleLayout>
+
+<style>
+  .tldr {
+    border: 1px solid var(--rule);
+    border-top: 2px solid var(--ink);
+    padding: 1rem 1.25rem;
+    margin: 0 0 1.75rem;
+    background: var(--paper-2);
+  }
+  .tldr ul { margin: 0.25rem 0 1rem; }
+  .tldr .fn {
+    font-family: var(--ui);
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 0;
+  }
+  .tldr :global(p),
+  .tldr :global(li) { font-size: 16.5px; line-height: 1.6; }
+  .race-frame {
+    width: 100%;
+    height: 900px;
+    border: 1px solid var(--rule);
+    background: transparent;
+  }
+  @media (max-width: 700px) {
+    .race-frame { height: 1150px; }
+  }
+</style>

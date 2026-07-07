@@ -15,3 +15,5 @@ node_modules/
 .claude/
 # drafts live at the vault root; only files moved into posts/ get published
 /*.md
+# project working dirs (data, venvs) — only public/projects/ assets ship
+/projects/
