@@ -3,7 +3,8 @@ import Layout from '../layouts/Layout.astro';
 import { projects } from '../data/projects.ts';
 
 const feat = projects.find((p) => p.featured) ?? projects[0];
-const rest = feat ? projects.filter((p) => p.slug !== feat.slug) : projects;
+const preview = projects.find((p) => p.slug === 'citibike-weather-geo');
+const rest = feat ? projects.filter((p) => p.slug !== feat.slug && p.slug !== preview?.slug) : projects;
 ---
 
 <Layout title="Projects · Wrong Models Only" description="Things I've built, and the results they produced." variant="compact" section="Projects">
@@ -36,6 +37,21 @@ const rest = feat ? projects.filter((p) => p.slug !== feat.slug) : projects;
           <div style="font-family:var(--serif);font-size:46px;font-weight:600;color:var(--accent);line-height:1;margin-bottom:8px">{feat.metric}</div>
           <div style="font-family:var(--ui);font-size:11px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:18px">Headline result</div>
           <div style="font-family:var(--mono);font-size:12px;color:var(--ink);border-top:1px solid var(--rule);padding-top:14px">{feat.tech}</div>
+        </div>
+      </section>
+    )}
+
+    {preview && (
+      <section style="display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,0.85fr);gap:28px;align-items:stretch;border-bottom:1px solid var(--rule);padding-bottom:36px;margin-bottom:10px">
+        <a href={preview.caseStudy} class="gt-link" style="display:block;text-decoration:none;color:inherit;border:1px solid var(--rule);background:var(--paper-2);padding:12px">
+          <img src={preview.preview} alt="Preview of the Citi Bike weather station explorer map" loading="lazy" style="display:block;width:100%;aspect-ratio:960 / 464;object-fit:cover;border:1px solid var(--rule)" />
+        </a>
+        <div style="display:flex;flex-direction:column;justify-content:center;padding:8px 0">
+          <div style="font-family:var(--ui);font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent-news);margin-bottom:12px">Preview · {preview.kind}</div>
+          <h2 style="font-size:34px;line-height:1.05;letter-spacing:-0.02em;font-weight:600;margin:0 0 12px">{preview.title}</h2>
+          <p style="font-family:var(--serif);font-style:italic;font-size:18px;line-height:1.45;color:var(--muted);margin:0 0 16px">{preview.desc}</p>
+          <div style="font-family:var(--mono);font-size:13px;color:var(--ink);margin-bottom:14px">{preview.metric} &nbsp;·&nbsp; {preview.tech}</div>
+          <a href={preview.caseStudy} class="gt-link" style="font-family:var(--ui);font-size:13px;color:var(--accent);font-weight:600">Open the live map →</a>
         </div>
       </section>
     )}

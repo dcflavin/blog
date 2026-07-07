@@ -19,6 +19,8 @@ export interface Project {
   repo?: string;
   /** optional internal case-study page, e.g. "/projects/citibike-demand" */
   caseStudy?: string;
+  /** optional preview image used on the projects index */
+  preview?: string;
   /** mark the single featured project on the /projects page */
   featured?: boolean;
 }
@@ -54,6 +56,7 @@ export const projects: Project[] = [
     kind: 'Interactive map',
     thread: 'Models & their fudges',
     caseStudy: '/projects/citibike-weather-geo/',
+    preview: '/projects/citibike-weather-geo/preview.png',
   },
   {
     slug: 'criteo-uplift',

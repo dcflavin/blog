@@ -30,6 +30,16 @@
   header { padding: 10px 16px 8px; }
   header h1 { font-size: 16px; font-weight: 650; }
   header p { color: var(--ink-2); font-size: 12.5px; }
+  header .meta {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; margin-top: 8px; flex-wrap: wrap;
+  }
+  header .navlinks { display: flex; gap: 10px; flex-wrap: wrap; }
+  header .navlinks a {
+    color: var(--accent); text-decoration: none; font-size: 12.5px;
+    font-weight: 650;
+  }
+  header .navlinks a:hover { text-decoration: underline; }
   #controls {
     display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: flex-end;
     padding: 8px 16px 10px; border-bottom: 1px solid var(--hairline);
@@ -100,10 +110,6 @@
   #tip .nm { font-weight: 650; margin-bottom: 2px; }
   #tip .big { font-size: 15px; font-weight: 650; }
   #tip .row { color: var(--ink-2); }
-  #count { position: absolute; right: 12px; top: 12px; z-index: 5;
-           font-size: 11px; color: var(--muted);
-           background: var(--surface); border: 1px solid var(--border);
-           border-radius: 6px; padding: 3px 8px; }
 </style>
 </head>
 <body>
@@ -111,6 +117,13 @@
   <h1>Citi Bike × weather — station explorer (2023)</h1>
   <p>Observed departure rates, conditioned on the hours matching your
      selection. No model — this is the raw data, cut 96 ways.</p>
+  <div class="meta">
+    <div class="navlinks">
+      <a href="/projects/">← Projects</a>
+      <a href="/">Home</a>
+    </div>
+    <div id="count"></div>
+  </div>
 </header>
 
 <div id="controls">
@@ -159,7 +172,6 @@
 <div id="main">
   <div id="map"></div>
   <div id="legend"></div>
-  <div id="count"></div>
   <div id="tip"></div>
 </div>
 
