@@ -300,9 +300,9 @@ function rTop() {
   const s = $('rtop'), W = s.clientWidth, H = s.clientHeight; if (!W) return;
   const sc = Math.min(W, H) / 2 / 1.95, cx = W / 2, cy = H / 2 + Math.min(W, H) * .05;
   const P = v => [cx - v[1] * sc, cy - v[0] * sc];      // turned so the passing point is straight up
-  let h = `<circle cx="${cx}" cy="${cy}" r="${(RR1 + RR2) / 2 * sc}" fill="none" stroke="var(--panel)" stroke-width="${(RR2 - RR1) * sc + 22}"/>`;
-  h += `<circle cx="${cx + 4}" cy="${cy + 5}" r="${RR2 * sc}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="14"/>`;
-  h += `<circle cx="${cx}" cy="${cy}" r="${RR1 * sc}" fill="none" stroke="var(--line)" stroke-width="14"/><circle cx="${cx}" cy="${cy}" r="${RR2 * sc}" fill="none" stroke="#33497f" stroke-width="14"/>`;
+  // each lane as a thin outline with a faint fill, matching the 3D view
+  const lane = (R, col) => `<circle cx="${cx}" cy="${cy}" r="${R * sc}" fill="none" stroke="${col}" stroke-opacity=".1" stroke-width="14"/><circle cx="${cx}" cy="${cy}" r="${R * sc - 7}" fill="none" stroke="${col}" stroke-width="1.6"/><circle cx="${cx}" cy="${cy}" r="${R * sc + 7}" fill="none" stroke="${col}" stroke-width="1.6"/>`;
+  let h = lane(RR1, '#4d67a8') + lane(RR2, '#7f9ae0');
   h += `<text x="${cx}" y="${cy + (RR1 + RR2) / 2 * sc + 4}" text-anchor="middle" font-size="12" fill="var(--mute)">raised outer lane ↑</text>`;
   const r = RS[RI], tr = (k, w) => { let d = ''; for (let j = 0; j <= RI; j++) { const q = P(RS[j][w]); d += (j ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); } return d; };
   h += `<path d="${tr(0, 'you')}" fill="none" stroke="var(--earth)" stroke-opacity=".6" stroke-width="2.5"/><path d="${tr(0, 'fr')}" fill="none" stroke="var(--mars)" stroke-opacity=".6" stroke-width="2.5"/>`;
@@ -310,8 +310,8 @@ function rTop() {
   const [ux, uy] = P(r.you), [fx, fy] = P(r.fr), dx = fx - ux, dy = fy - uy, L = Math.hypot(dx, dy) || 1, far = Math.max(W, H) * 2;
   h += `<line x1="${ux}" y1="${uy}" x2="${ux + dx / L * far}" y2="${uy + dy / L * far}" stroke="var(--ink)" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="6 5"/>`;
   // the fixed direction of the water tower, and the angle to your friend
-  const fr0 = Math.PI / 2, fs = Math.atan2(-dy, dx), ra = 40, diff = r.dir;
-  h += `<line x1="${ux}" y1="${uy}" x2="${ux}" y2="${uy - Math.min(W, H) * .27}" stroke="var(--cmp)" stroke-width="1.8"/><text x="${ux + (diff >= 0 ? -8 : 8)}" y="${uy - Math.min(W, H) * .27 + 4}" text-anchor="${diff >= 0 ? 'end' : 'start'}" font-size="11" fill="var(--cmp)">water tower</text>`;
+  const fr0 = Math.PI / 2, fs = Math.atan2(-dy, dx), ra = 40, diff = r.dir, twL = diff >= 0 ? ux > 90 : ux > W - 90;   // tower name left of its line unless that runs off the edge
+  h += `<line x1="${ux}" y1="${uy}" x2="${ux}" y2="${uy - Math.min(W, H) * .27}" stroke="var(--cmp)" stroke-width="1.8"/><text x="${ux + (twL ? -8 : 8)}" y="${uy - Math.min(W, H) * .27 + 4}" text-anchor="${twL ? 'end' : 'start'}" font-size="11" fill="var(--cmp)">water tower</text>`;
   h += `<path d="M${ux} ${uy - ra}A${ra} ${ra} 0 0 ${diff >= 0 ? 0 : 1} ${ux + ra * Math.cos(fs)} ${uy - ra * Math.sin(fs)}" fill="none" stroke="var(--cmp)" stroke-width="2.5"/>`;
   const fm = (fr0 + fs) / 2, lft = diff >= 0;
   h += `<text x="${ux + (ra + 8) * Math.cos(fm) + (lft ? -6 : 6)}" y="${uy - (ra + 8) * Math.sin(fm)}" text-anchor="${lft ? 'end' : 'start'}" font-size="13" font-weight="600" fill="var(--cmp)">${Math.abs(diff).toFixed(0)}° ${lft ? 'left' : 'right'}</text>`;

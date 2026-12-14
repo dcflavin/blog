@@ -335,7 +335,10 @@ function drawRing() {
     h += `<circle cx="${rx}" cy="${ry}" r="7" fill="${col}" stroke="var(--deep)" stroke-width="2"/>`;
   });
   const [fx, fy] = at(D.tr[S.focus][i][0], R), out = 18, ang = D.tr[S.focus][i][0] * D2R;
-  h += `<text x="${fx - Math.cos(ang) * out}" y="${fy + Math.sin(ang) * out + 4}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--mars)">${dms(D.tr[S.focus][i][0])}</text>`;
+  { // the reading sits just inside the ring, anchored on the side away from the marker so it never covers it
+    // inward past the constellation names, and a little off the sight line
+    const c = Math.cos(ang), sn = Math.sin(ang), sd = Math.abs(c) > 0.35, d = 50, lx = fx - c * d + (sd ? 0 : 12), ly = fy + sn * d + (sd ? -8 : 4);
+    h += `<text x="${lx}" y="${ly}" text-anchor="${sd ? (c < 0 ? 'start' : 'end') : 'middle'}" font-size="12" font-weight="600" fill="var(--mars)">${dms(D.tr[S.focus][i][0])}</text>`; }
   h += `<circle cx="${cx}" cy="${cy}" r="7" fill="#6fb4ff"/><text x="${cx}" y="${cy + 22}" text-anchor="middle" font-size="12" fill="#6fb4ff">Earth</text>`;
   s.innerHTML = h;
 }
@@ -526,10 +529,17 @@ function drawErr() {
   const X = i => L + (W - L - R) * i / (LN - 1), Y = v => T + (H - T - B) * (1 - logPct(v) / 100);
   let h = '';
   [[30, '30°'], [10, '10°'], [1, '1°'], [1 / 6, '10′'], [1 / 60, '1′']].forEach(([v, t]) => { h += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${t}</text>`; });
-  [[0.52, 'full Moon'], [1 / 30, 'Tycho, about 2′']].forEach(([v, t]) => { h += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ink)" stroke-opacity=".45" stroke-dasharray="4 4"/><text x="${W - R - 4}" y="${Y(v) - 5}" text-anchor="end" font-size="12" fill="var(--ink)" fill-opacity=".8">${t}</text>`; });
+  const narrow = W < 520;
+  // a small label on a dark backing, so it stays readable over the busy curves
+  const tag = (x, y, t, anchor, col) => { const w = t.length * 6.4 + 10, x0 = anchor === 'end' ? x - w + 5 : x - 5; return `<rect x="${x0}" y="${y - 12}" width="${w}" height="17" rx="4" fill="var(--deep)" fill-opacity=".88"/><text x="${x}" y="${y}" text-anchor="${anchor}" font-size="12" fill="${col}" style="stroke:none">${t}</text>`; };
+  const refs = [[0.52, 'full Moon'], [1 / 30, narrow ? 'Tycho, 2′' : 'Tycho, about 2′']];
+  refs.forEach(([v]) => { h += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ink)" stroke-opacity=".45" stroke-dasharray="4 4"/>`; });
   for (let y = 2014; y <= 2034; y += W < 520 ? 4 : 2) { const x = X((Date.UTC(y, 0, 1) - LT0) / DAY); h += `<text x="${x}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${y}</text>`; }
-  MK.forEach(([k, , , col]) => { let d = ''; for (let i = 0; i < LN; i += 3) d += (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(LD.err[k][i]).toFixed(1); h += `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>`; });
-  const w = worst.cop; h += `<text x="${X(w.i) + 8}" y="${Y(w.v) + 4}" font-size="12" fill="var(--mars)">${deg(w.v)}, ${fmtShort(LT0 + w.i * DAY)} ${new Date(LT0 + w.i * DAY).getUTCFullYear()}</text>`;
+  MK.forEach(([k, , , col]) => { let d = ''; for (let i = 0; i < LN; i += 3) d += (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(LD.err[k][i]).toFixed(1); h += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${narrow ? 1.2 : 1.8}" stroke-linejoin="round"/>`; });
+  // labels go on top of the curves
+  refs.forEach(([v, t]) => { h += tag(W - R - 6, Y(v) - 5, t, 'end', 'var(--ink)'); });
+  { const w = worst.cop, t = `${deg(w.v)}, ${fmtShort(LT0 + w.i * DAY)} ${new Date(LT0 + w.i * DAY).getUTCFullYear()}`, x = X(w.i) + 10, fits = x + t.length * 6.4 + 6 < W - R;
+    h += tag(fits ? x : X(w.i) - 10, Math.max(T + 12, Y(w.v) + 4), t, fits ? 'start' : 'end', 'var(--mars)'); }
   const cx = X(M2.i);
   h += `<line x1="${cx}" x2="${cx}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-opacity=".6"/>`;
   MK.forEach(([k, , , col]) => h += `<circle cx="${cx}" cy="${Y(LD.err[k][M2.i])}" r="4.5" fill="${col}" stroke="var(--deep)" stroke-width="2"/>`);
