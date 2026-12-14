@@ -1,0 +1,23 @@
+---
+title: "Every planet has an address: an angle and a distance"
+description: "You can pin down any point on a flat map with two numbers: which way to look, and how far to go. Drag Mars and watch its address change. Then stand on Earth instead of the Sun, and see which of the two numbers astronomers could actually measure."
+dek: "You can pin down any point on a flat map with two numbers: which way to look, and how far to go. Drag Mars and watch its address change. Then stand on Earth instead of the Sun, and see which of the two numbers astronomers could actually measure."
+pubDate: 2026-12-14
+draft: true
+category: "Orbits"
+kind: "Interactive"
+tags: ["Astronomy", "Mars", "Interactive"]
+---
+
+import MarsPolar from '../src/components/mars/MarsPolar.astro';
+
+{/* Ported from the standalone "A Planet's Address" page. Write the post around the figure. */}
+
+<MarsPolar />
+
+## The small print
+
+- **Angles** are measured anticlockwise, the way the planets go, from a fixed direction among the stars: the March equinox point, where the Sun sits on the first day of spring. Astronomers call this angle longitude. Because the stars are so far away, 0° points the same way from the Sun and from Earth.
+- **Distances** are in AU, the average distance from Earth to the Sun, about 150 million km. Mars's orbit runs from 1.38 to 1.67 AU from the Sun.
+- **Who knew what.** Ancient astronomers measured Mars's angle to about half a degree, and Tycho Brahe in the 1590s to a few arcminutes. Copernicus worked out the sizes of the orbits in AU with geometry, but only by assuming the planets go round the Sun. Nobody measured how far Mars is in kilometres until Cassini and Richer in 1672.
+- Earth and Mars “today” are placed with JPL's approximate orbital elements, flattened onto one plane (Mars's orbit is tilted 1.85°).

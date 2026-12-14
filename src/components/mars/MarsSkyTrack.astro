@@ -1,0 +1,682 @@
+---
+// Mars Sky Track: interactive explainer, ported from the standalone page
+// (mars-sky-track/src/page.html in the Claude project) by blog-port/convert.mjs.
+//
+// Night-palette figure that breaks out wider than the article column.
+// Use once per page: element ids carry the "sky-" prefix.
+import './mars-wide.css';
+---
+
+<div class="mx-wide not-prose">
+<div class="mx mx-skytrack">
+<div class="band"><div class="wrap">
+  
+  <div class="ctl">
+    <div><label id="sky-mL">Model</label><div class="seg" id="sky-models" role="group" aria-labelledby="sky-mL"></div></div>
+    <div><label for="sky-cmp">Compare with</label><select id="sky-cmp"></select></div>
+    <div><label for="sky-span">Which winter</label><select id="sky-span"></select></div>
+  </div>
+</div></div>
+
+<section class="sky" aria-label="Mars on the sky">
+  <div class="linked">
+    <div>
+      <div class="cap"><span><b>The view from Earth.</b> Earth sits inside a ring of far-off stars. The line of sight to Mars lands on one spot of the ring, and that spot is all anyone could measure.</span></div>
+      <div class="fig" id="sky-ringFig"><svg id="sky-ring" role="img" aria-label="Earth at the centre of a ring of constellations, with the line of sight to Mars"></svg></div>
+    </div>
+    <div>
+      <div class="cap"><span><b>What astronomers saw.</b> The shaded slice of the ring, unrolled and seen from inside, at true scale. East is left.</span><span class="key" id="sky-key"></span></div>
+      <div class="fig" id="sky-skyFig"><svg id="sky-sky" role="img" aria-label="Star chart with Mars's track"></svg></div>
+      <div class="cap"><span><b>The same track over time.</b> Time runs down the page, so going backwards shows as a hook.</span><span id="sky-loopTxt"></span></div>
+      <div class="fig" id="sky-timeFig"><svg id="sky-tl" role="img" aria-label="Mars's longitude against date"></svg></div>
+    </div>
+  </div>
+</section>
+
+<div class="scrub">
+  <button class="btn" id="sky-play" aria-label="Play">Play</button>
+  <select id="sky-speed" aria-label="Speed"><option value="6">6 days/s</option><option value="15" selected>15 days/s</option><option value="40">40 days/s</option></select>
+  <input type="range" id="sky-t" min="0" max="100" value="0" aria-label="Date">
+  <span class="date" id="sky-dateOut"></span>
+</div>
+
+<section class="band"><div class="wrap grid">
+  <div class="panel">
+    <h2>What nobody could see</h2>
+    <p id="sky-mdesc"></p>
+    <div class="fig" id="sky-orbFig"><svg id="sky-orb" role="img" aria-label="Top-down view of the model"></svg></div>
+    <p class="meas" id="sky-meas"></p>
+  </div>
+  <div class="stack2">
+    <div class="panel">
+      <h2 id="sky-gapH">How far off the real sky</h2>
+      <div class="big"><div><b id="sky-gNow">0°</b><span>off on this date</span></div><div><b id="sky-gRms">0°</b><span>typical miss over these months (RMS)</span></div><div><b id="sky-gMax">0°</b><span>worst miss</span></div></div>
+      <p class="same" id="sky-same"></p>
+      <p style="margin:0">The full Moon is half a degree wide. Tycho Brahe measured to about a thirtieth of that.</p>
+    </div>
+    <div class="panel">
+      <h2>The observer's notebook</h2>
+      <p>This is the whole dataset: a date and a position. Every model has to reproduce this column and nothing else.</p>
+      <div class="scroll"><table><thead><tr><th>Date</th><th>Seen at</th><th>Latitude</th><th id="sky-thM">Model</th><th>Miss</th></tr></thead><tbody id="sky-nb"></tbody></table></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band miss" aria-label="How big is a miss"><div class="wrap">
+  <h2 class="t">How big is a miss? From 33° down to a few arcminutes</h2>
+  <p class="lede">Each fix to the circles shrinks the gap between where a model puts Mars and where it really is. The view below stays centred on the real Mars, so every other dot is that model's mistake. Drag through twenty years and watch the gaps open at each close pass.</p>
+  <div class="ctl">
+    <div><label id="sky-zL">Field of view</label><div class="seg" id="sky-zoom" role="group" aria-labelledby="sky-zL"></div></div>
+  </div>
+  <div class="mscrub">
+    <button class="btn" id="sky-mplay" aria-label="Play">Play</button>
+    <input type="range" id="sky-mt" min="0" max="100" value="0" aria-label="Date, 2014 to 2034">
+    <span class="date" id="sky-mdate"></span>
+  </div>
+  <div class="mgrid">
+    <div>
+      <div class="fig" id="sky-mskyFig"><svg id="sky-msky" role="img" aria-label="Sky centred on the real Mars with each model's prediction"></svg></div>
+      <div class="cap"><span>Centred on the real Mars. East is left. The Moon disc and scale bar are drawn to the same scale as the sky.</span></div>
+    </div>
+    <div class="panel"><div class="rows" id="sky-mrows"></div></div>
+  </div>
+  <div class="cap" style="margin-top:18px"><span><b>Every night from 2014 to 2034.</b> Each gridline up is ten times bigger, so 33° and 9′ fit on one chart. Tap the chart to jump to a date.</span></div>
+  <div class="fig" id="sky-errFig"><svg id="sky-err" role="img" aria-label="Each model's miss in degrees over twenty years"></svg></div>
+</div></section>
+
+<section class="band wedge" aria-label="Every sighting is a wedge"><div class="wrap">
+  <h2 class="t" style="font:600 clamp(28px,3.6vw,40px)/1.05 var(--serif);letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance">Every sighting is a wedge, not a dot</h2>
+  <p class="lede">From Earth you can measure a direction well and a distance not at all. Seen from above, each sighting is a thin wedge pointing out from Earth, and Mars could be anywhere along it. Step through the eras and watch the wedge shrink.</p>
+  <div class="ctl"><div><label id="sky-eL">Era</label><div class="seg" id="sky-eras" role="group" aria-labelledby="sky-eL"></div></div></div>
+  <div class="mscrub">
+    <button class="btn" id="sky-wplay" aria-label="Play">Play</button>
+    <input type="range" id="sky-wt" min="0" max="100" value="0" aria-label="Date of sighting">
+    <span class="date" id="sky-wdate"></span>
+  </div>
+  <div class="wgrid">
+    <div>
+      <div class="fig" id="sky-wFig"><svg id="sky-wsk" role="img" aria-label="Top-down view of sightings of Mars as wedges from Earth"></svg></div>
+      <div class="cap"><span>Seen from above the solar system. Earth's orbit is taken as known; Mars's real orbit is drawn faintly for reference.</span></div>
+    </div>
+    <div class="panel">
+      <h2 id="sky-eH"></h2>
+      <p id="sky-eYears" style="margin:0 0 8px"></p>
+      <p id="sky-eTxt" style="color:var(--ink)"></p>
+      <div class="fig" id="sky-zFig"><svg id="sky-zsk" role="img" aria-label="Close-up of the region where Mars could be"></svg></div>
+      <p style="font-size:13px;margin:0">Close-up around the real Mars, 0.06 AU (about 9 million km) across.</p>
+      <dl class="facts" id="sky-eFacts"></dl>
+    </div>
+  </div>
+</div></section>
+</div>
+</div>
+
+<style is:global>
+.mx.mx-skytrack{color-scheme:dark;--bg:#0b1733;--deep:#071027;--panel:#11214a;--line:#26396b;--ink:#eaf0fb;--mute:#a3b0cf;--mars:#ff5a36;--cmp:#b6e3ff;--star:#f4f1e6}
+.mx.mx-skytrack *{box-sizing:border-box;min-width:0}
+.mx.mx-skytrack{margin:0;background:var(--bg);color:var(--ink)}
+.mx.mx-skytrack{font:16px/1.55 var(--ui);overflow-x:clip}
+.mx.mx-skytrack .band{padding:clamp(22px,3.5vw,48px) max(4vw,16px)}
+.mx.mx-skytrack .wrap{max-width:1240px;margin:0 auto}
+.mx.mx-skytrack h1{font:600 clamp(30px,4.4vw,48px)/1.05 var(--serif);letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.mx.mx-skytrack .lede{max-width:66ch;color:var(--mute);margin:0 0 20px;font-size:17px}
+.mx.mx-skytrack .ctl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:end}
+.mx.mx-skytrack .ctl label{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+.mx.mx-skytrack .seg{display:flex;flex-wrap:wrap;gap:6px}
+.mx.mx-skytrack .seg button,.mx.mx-skytrack .btn,.mx.mx-skytrack select{font:500 15px var(--ui);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+.mx.mx-skytrack select{font-size:16px;padding-right:30px}
+.mx.mx-skytrack .seg button[aria-pressed=true]{background:var(--mars);border-color:var(--mars);color:#1a0904}
+.mx.mx-skytrack .seg button:hover,.mx.mx-skytrack .btn:hover,.mx.mx-skytrack select:hover{border-color:var(--mute)}
+.mx.mx-skytrack button:focus-visible,.mx.mx-skytrack select:focus-visible,.mx.mx-skytrack input:focus-visible{outline:2px solid var(--cmp);outline-offset:2px}
+.mx.mx-skytrack .sky{background:var(--deep);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.mx.mx-skytrack .fig{position:relative}.mx.mx-skytrack .fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mx.mx-skytrack #sky-skyFig{height:300px}.mx.mx-skytrack #sky-timeFig{height:250px}
+.mx.mx-skytrack .cap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute);padding:8px 0}
+.mx.mx-skytrack .cap b{color:var(--ink);font-weight:500}
+.mx.mx-skytrack .linked{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(16px,2.5vw,32px);padding:0 max(4vw,16px) 12px;max-width:1400px;margin:0 auto}
+.mx.mx-skytrack #sky-ringFig{aspect-ratio:1/1;width:100%}
+.mx.mx-skytrack .key{display:flex;gap:16px;flex-wrap:wrap}
+.mx.mx-skytrack .key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.mx.mx-skytrack .scrub{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px max(4vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.mx.mx-skytrack .scrub .date{font:600 17px var(--ui);white-space:nowrap;font-variant-numeric:tabular-nums;min-width:7.5em;text-align:right}
+.mx.mx-skytrack input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer}
+.mx.mx-skytrack input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--mars) var(--p,0%),var(--line) var(--p,0%))}
+.mx.mx-skytrack input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+.mx.mx-skytrack input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--mars)}
+.mx.mx-skytrack input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--ink);border:4px solid var(--mars)}
+.mx.mx-skytrack input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:4px solid var(--mars)}
+.mx.mx-skytrack .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,3vw,40px);align-items:start}
+.mx.mx-skytrack .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.mx.mx-skytrack .panel h2{font:600 22px/1.15 var(--serif);margin:0 0 4px}
+.mx.mx-skytrack .panel p{margin:0 0 10px;color:var(--mute);font-size:15px}
+.mx.mx-skytrack #sky-orbFig{aspect-ratio:1/1;width:100%}
+.mx.mx-skytrack .big{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:14px;margin:14px 0}
+.mx.mx-skytrack .big div{border-top:1px solid var(--line);padding-top:8px}
+.mx.mx-skytrack .big b{display:block;font:600 clamp(28px,4vw,40px)/1 var(--ui);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mx.mx-skytrack .big span{font-size:13px;color:var(--mute)}
+.mx.mx-skytrack .meas{margin:12px 0 0;font-size:15px;color:var(--mute)}.mx.mx-skytrack .meas b{color:var(--ink);font-weight:500}
+.mx.mx-skytrack .same{color:var(--cmp);font-size:15px;margin:0 0 6px}
+.mx.mx-skytrack table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.mx.mx-skytrack th{font-weight:500;color:var(--mute);text-align:right;padding:6px;border-bottom:1px solid var(--line);font-size:13px}
+.mx.mx-skytrack td{text-align:right;padding:6px;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);white-space:nowrap}
+.mx.mx-skytrack th:first-child,.mx.mx-skytrack td:first-child{text-align:left}
+.mx.mx-skytrack tr.now td{color:#1a0904;background:var(--mars);font-weight:600}
+.mx.mx-skytrack .notes{font-size:14px;color:var(--mute);max-width:80ch}
+.mx.mx-skytrack .notes li{margin-bottom:6px}
+.mx.mx-skytrack .stack2{display:grid;gap:20px}
+.mx.mx-skytrack svg text{font-family:var(--ui);paint-order:stroke;stroke:var(--deep);stroke-width:4px;stroke-linejoin:round}
+.mx.mx-skytrack svg .lbl{font:italic 15px var(--serif)}
+.mx.mx-skytrack .miss{background:var(--deep);border-top:1px solid var(--line)}
+.mx.mx-skytrack .miss h2.t{font:600 clamp(28px,3.6vw,40px)/1.05 var(--serif);letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.mx.mx-skytrack .mgrid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(18px,2.5vw,32px);align-items:start;margin-top:18px}
+.mx.mx-skytrack #sky-mskyFig{height:360px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.mx.mx-skytrack #sky-errFig{height:320px}
+.mx.mx-skytrack .rows{display:grid;gap:14px}
+.mx.mx-skytrack .row .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.mx.mx-skytrack .row .nm{font-weight:500}.mx.mx-skytrack .row .nm i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.mx.mx-skytrack .row .v{font:600 26px/1 var(--ui);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mx.mx-skytrack .row .bar{height:8px;background:var(--line);border-radius:4px;margin:6px 0 4px;overflow:hidden}
+.mx.mx-skytrack .row .bar b{display:block;height:100%;border-radius:4px}
+.mx.mx-skytrack .row .sub{font-size:13px;color:var(--mute)}
+.mx.mx-skytrack .row.ref .v{font-size:18px;color:var(--mute)}
+.mx.mx-skytrack .mscrub{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;margin-top:14px}
+.mx.mx-skytrack .wedge{background:var(--bg);border-top:1px solid var(--line)}
+.mx.mx-skytrack .wgrid{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:clamp(18px,2.5vw,32px);align-items:start;margin-top:18px}
+.mx.mx-skytrack #sky-wFig{height:520px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--deep)}
+.mx.mx-skytrack #sky-zFig{aspect-ratio:1/1;width:100%;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--deep);margin:10px 0 6px}
+.mx.mx-skytrack .facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px;margin:10px 0 0}
+.mx.mx-skytrack .facts dt{color:var(--mute)}.mx.mx-skytrack .facts dd{margin:0;font-variant-numeric:tabular-nums}
+@media(max-width:800px){.mx.mx-skytrack .linked{grid-template-columns:minmax(0,1fr)}.mx.mx-skytrack #sky-ringFig{max-width:480px;margin:0 auto}.mx.mx-skytrack .grid{grid-template-columns:minmax(0,1fr)}.mx.mx-skytrack .mgrid{grid-template-columns:minmax(0,1fr)}.mx.mx-skytrack .wgrid{grid-template-columns:minmax(0,1fr)}.mx.mx-skytrack #sky-wFig{height:420px}}
+@media(max-width:600px){.mx.mx-skytrack #sky-mskyFig{height:280px}.mx.mx-skytrack #sky-errFig{height:260px}.mx.mx-skytrack #sky-skyFig{height:220px}.mx.mx-skytrack #sky-timeFig{height:220px}.mx.mx-skytrack .scrub{position:sticky;bottom:0;z-index:5;grid-template-columns:auto minmax(0,1fr) auto;border-top:1px solid var(--line)}.mx.mx-skytrack .scrub #sky-speed{display:none}.mx.mx-skytrack table{font-size:13px}.mx.mx-skytrack th,.mx.mx-skytrack td{padding:6px 3px}}
+</style>
+
+<script>
+// @ts-nocheck
+import { D2R, EL, jdOf, wrap180, wrap360, elems, inPlane, pos, kepler, circle, lonlat, sub, MODELS, fitOffset, sep, stations, R2D } from '../../lib/mars-model.js';
+{
+const $ = id => document.getElementById('sky-' + id);
+const DAY = 864e5, day = s => Date.parse(s + 'T00:00:00Z');
+const SPANS = [
+  { id: 'w27', name: '2026–27, Mars in Leo', a: '2026-10-29', b: '2027-06-17' },
+  { id: 'w25', name: '2024–25, Mars in Cancer', a: '2024-09-22', b: '2025-05-09' },
+  { id: 'w29', name: '2028–29, Mars in Virgo', a: '2028-12-02', b: '2029-07-21' },
+  { id: 'w31', name: '2031, Mars in Libra', a: '2031-01-14', b: '2031-08-28' }
+];
+const DESC = {
+  geo: 'Mars rides one circle round a fixed Earth at a steady pace. It drifts east and never stops, so it cannot make the backward loop at all.',
+  ptol: 'Mars rides a small circle (the epicycle) whose centre rides a big one (the deferent), both round a fixed Earth. The epicycle takes exactly one year: it is Earth’s own orbit, borrowed.',
+  cop: 'Earth and Mars both circle the Sun. Each time Earth overtakes Mars on the inside lane, Mars seems to slide backwards against the stars.',
+  ecc: 'Still circles at a steady pace, but the Sun sits off-centre, where the real orbit’s centre is. That fixes where Mars goes, but not when it gets there.',
+  equant: 'The same off-centre circles, but the steady pace is measured from a point beyond the centre, Ptolemy’s equant. Mars now speeds up near the Sun and slows far from it, almost exactly as Kepler’s law says.',
+  real: 'Ellipses with the Sun at one focus, and Kepler’s area law setting the pace. Mars’s orbit is tilted 1.85° to ours, which is why its track opens into a loop. Every other model is judged against this one.'
+};
+// bright stars near the ecliptic: name (or ''), RA hours, Dec degrees, magnitude
+const STARS = [['Aldebaran',4.599,16.51,0.9],['',3.79,24.12,1.6],['Elnath',5.438,28.61,1.7],['',5.920,7.41,0.5],['',5.419,6.35,1.6],['Alhena',6.629,16.40,1.9],['',6.732,25.13,3.0],['',6.383,22.51,2.9],['',7.335,21.98,3.5],['Pollux',7.755,28.03,1.1],['Castor',7.577,31.89,1.6],['Procyon',7.655,5.22,0.4],['',8.745,18.15,3.9],['',8.975,11.86,4.2],['',8.667,20.0,3.7],
+['Regulus',10.140,11.97,1.4],['',10.333,19.84,2.1],['',10.278,23.42,3.4],['',9.764,23.77,3.0],['',9.879,26.0,3.9],['',10.122,16.76,3.5],['Denebola',11.818,14.57,2.1],['',11.235,20.52,2.6],['',11.237,15.43,3.3],['',10.547,9.31,3.9],['',11.399,10.53,4.0],['',11.352,6.03,4.0],
+['',11.845,1.76,3.6],['',12.694,-1.45,2.7],['',13.036,10.96,2.8],['Spica',13.420,-11.16,1.0],['',14.848,-16.04,2.8],['',15.283,-9.38,2.6],['',16.090,-19.81,2.6],['',16.006,-22.62,2.3],['Antares',16.490,-26.43,1.0],['',17.560,-37.10,1.6],['',18.403,-34.38,1.8],['',18.921,-26.30,2.0],['',18.350,-29.83,2.7],['',18.466,-25.42,2.8],['',2.119,23.46,2.0],['',1.911,20.81,2.6]];
+const LINES = [[20,15],[20,16],[16,17],[17,19],[19,18],[16,22],[22,21],[21,23],[23,15],[23,22],[9,10],[5,9],[0,2]];
+const CONS = [['Aries',33],['Taurus',68],['Gemini',100],['Cancer',125],['Leo',150],['Virgo',192],['Libra',224],['Scorpius',245],['Sagittarius',272]];
+const EPS = 23.4392911 * D2R;
+const starPos = STARS.map(([n, ra, dec, mag]) => {
+  const a = ra * 15 * D2R, d = dec * D2R;
+  const lat = Math.asin(Math.sin(d) * Math.cos(EPS) - Math.cos(d) * Math.sin(EPS) * Math.sin(a));
+  const lon = Math.atan2(Math.sin(a) * Math.cos(EPS) + Math.tan(d) * Math.sin(EPS), Math.cos(a));
+  return { n, lon: wrap360(lon * R2D), lat: lat * R2D, mag };
+});
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const FAINT = Array.from({ length: 900 }, () => ({ lon: rnd() * 360, lat: rnd() * 60 - 30, r: .4 + rnd() * .8, o: .25 + rnd() * .45 }));
+const ORDER = ['geo', 'ptol', 'cop', 'ecc', 'equant', 'real'];
+const S = { focus: 'geo', cmp: 'real', span: SPANS[0], i: 0, playing: false };
+let D = null; // precomputed tracks for the span
+
+function compute() {
+  const t0 = day(S.span.a), t1 = day(S.span.b), n = Math.round((t1 - t0) / DAY) + 1;
+  const off = fitOffset(jdOf(t0), jdOf(t1));
+  const tr = {}; ORDER.forEach(k => tr[k] = []);
+  for (let i = 0; i < n; i++) { const jd = jdOf(t0 + i * DAY); ORDER.forEach(k => tr[k].push(MODELS[k].sky(jd, off))); }
+  // unwrap longitudes around the real track's middle so the window never splits at 0°
+  const mid = tr.real[n >> 1][0];
+  ORDER.forEach(k => tr[k].forEach(p => p[0] = mid + wrap180(p[0] - mid)));
+  let lo = 1e9, hi = -1e9, blo = 1e9, bhi = -1e9;
+  ['real', 'ptol'].forEach(k => tr[k].forEach(([l, b]) => { lo = Math.min(lo, l); hi = Math.max(hi, l); blo = Math.min(blo, b); bhi = Math.max(bhi, b); }));
+  const KIND = { ptol: 'conc', cop: 'conc', ecc: 'ecc', equant: 'equant', real: 'kepler' }, v = {}, sun = [];
+  ORDER.forEach(k => v[k] = []);
+  for (let i = 0; i < n; i++) {
+    const jd = jdOf(t0 + i * DAY), E = pos('earth', jd, 'kepler'); sun.push([-E[0], -E[1]]);
+    ORDER.forEach(k => { if (k === 'geo') { const a = tr.geo[i][0] * D2R; v.geo.push([1.524 * Math.cos(a), 1.524 * Math.sin(a)]); } else { const q = sub(pos('mars', jd, KIND[k]), pos('earth', jd, KIND[k])); v[k].push([q[0], q[1]]); } });
+  }
+  D = { t0, n, off, tr, mid, lo: lo - 7, hi: hi + 7, bmid: (blo + bhi) / 2 + 1, st: stations(t0, t1), v, sun };
+  const st = D.st;
+  $('loopTxt').textContent = st.length === 2 ? `The real Mars stands still on ${fmtDate(st[0].t)}, backs up for ${Math.round((st[1].t - st[0].t) / DAY)} days, and stands still again on ${fmtDate(st[1].t)}.` : '';
+  $('t').max = n - 1;
+}
+const fmtDate = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const fmtShort = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const dms = l => { const v = wrap360(l), d = Math.floor(v), m = Math.round((v - d) * 60); return m === 60 ? `${d + 1}°00′` : `${d}°${String(m).padStart(2, '0')}′`; };
+const deg = g => g < 1 / 60 ? Math.round(g * 3600) + '″' : g < 1 ? Math.round(g * 60) + '′' : g < 10 ? g.toFixed(1) + '°' : Math.round(g) + '°';
+const COL = { f: 'var(--mars)', c: 'var(--cmp)' };
+
+// ---- sky strip ----
+let skyGeom = null;
+function drawSkyStatic() {
+  const s = $('sky'), W = s.clientWidth, H = s.clientHeight;
+  if (!W || !D) return;
+  const px = W / (D.hi - D.lo), bspan = H / px;
+  const b0 = D.bmid - bspan / 2;
+  const X = l => (D.hi - l) * px, Y = b => H - (b - b0) * px;
+  skyGeom = { X, Y, W, H, px };
+  const near = l => D.mid + wrap180(l - D.mid);
+  let h = `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mute)" stroke-opacity=".35" stroke-dasharray="2 6"/>`;
+  h += `<text x="${W - 8}" y="${Y(0) - 8}" text-anchor="end" class="lbl" fill="var(--mute)">ecliptic, the Sun's path</text>`;
+  FAINT.forEach(f => { const x = X(near(f.lon)), y = Y(f.lat); if (x > -2 && x < W + 2 && y > -2 && y < H + 2) h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${f.r}" fill="var(--star)" opacity="${f.o}"/>`; });
+  LINES.forEach(([a, b]) => { const p = starPos[a], q = starPos[b]; h += `<line x1="${X(near(p.lon))}" y1="${Y(p.lat)}" x2="${X(near(q.lon))}" y2="${Y(q.lat)}" stroke="var(--cmp)" stroke-opacity=".22"/>`; });
+  starPos.forEach(st => { const x = X(near(st.lon)), y = Y(st.lat); if (x < -20 || x > W + 20) return; h += `<circle cx="${x}" cy="${y}" r="${Math.max(1.2, 4 - st.mag)}" fill="var(--star)"/>`; if (st.n && W > 420) h += `<text x="${x + 7}" y="${y + 4}" class="lbl" fill="var(--star)" fill-opacity=".85">${st.n}</text>`; });
+  CONS.forEach(([n, l]) => { const x = X(near(l)); if (x > 40 && x < W - 40) h += `<text x="${x}" y="${H - 12}" text-anchor="middle" class="lbl" fill="var(--mute)" style="font-size:17px">${n}</text>`; });
+  // degree ticks along the top
+  const step = (D.hi - D.lo) / (W / 90) > 5 ? 10 : 5;
+  for (let l = Math.ceil(D.lo / step) * step; l <= D.hi; l += step) h += `<text x="${X(l)}" y="16" text-anchor="middle" font-size="12" fill="var(--mute)">${wrap360(l)}°</text>`;
+  h += `<text x="10" y="${H / 2}" font-size="13" fill="var(--mute)">east</text><text x="${W - 10}" y="${H / 2}" text-anchor="end" font-size="13" fill="var(--mute)">west</text>`;
+  s.innerHTML = `<g>${h}</g><g id="sky-skyDyn"></g>`;
+  drawDyn();
+}
+function trackPath(arr, i, X, Y) {
+  let d = '';
+  for (let k = 0; k <= i; k++) d += (k ? 'L' : 'M') + X(arr[k][0]).toFixed(1) + ' ' + Y(arr[k][1]).toFixed(1);
+  return d;
+}
+function dot(x, y, col, label, W, H) {
+  if (x >= 0 && x <= W) return `<circle cx="${x}" cy="${y}" r="13" fill="${col}" opacity=".18"/><circle cx="${x}" cy="${y}" r="6" fill="${col}" stroke="var(--deep)" stroke-width="2"/>` + (label ? `<text x="${x}" y="${y - 16}" text-anchor="middle" font-size="13" font-weight="600" fill="${col}">${label}</text>` : '');
+  const e = x < 0, xe = e ? 12 : W - 12, yy = Math.min(H - 30, Math.max(30, y));
+  return `<path d="M${xe} ${yy}l${e ? 10 : -10} -7v14z" fill="${col}"/><text x="${xe + (e ? 16 : -16)}" y="${yy + 4}" text-anchor="${e ? 'start' : 'end'}" font-size="13" font-weight="600" fill="${col}">${label}, off the chart</text>`;
+}
+function drawDyn() {
+  if (!skyGeom || !D) return;
+  const { X, Y, W, H } = skyGeom, i = S.i;
+  const list = [[S.focus, COL.f]]; if (S.cmp !== 'none') list.unshift([S.cmp, COL.c]);
+  let h = '';
+  list.forEach(([k, c]) => { h += `<path d="${trackPath(D.tr[k], i, X, Y)}" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round" opacity=".85"/>`; });
+  list.forEach(([k, c]) => { const p = D.tr[k][i]; h += dot(X(p[0]), Y(p[1]), c, MODELS[k].short, W, H); });
+  $('skyDyn').innerHTML = h;
+  drawRing(); drawTime(); drawOrb(); readouts();
+}
+
+// ---- view from Earth: the ring of stars ----
+function drawRing() {
+  const s = $('ring'), W = s.clientWidth, H = s.clientHeight;
+  if (!W || !D) return;
+  const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 16, i = S.i;
+  const at = (deg, r) => [cx + r * Math.cos(deg * D2R), cy - r * Math.sin(deg * D2R)];
+  const list = [[S.focus, COL.f]]; if (S.cmp !== 'none') list.unshift([S.cmp, COL.c]);
+  let mx = 1.05; list.forEach(([k]) => D.v[k].forEach(p => mx = Math.max(mx, Math.hypot(p[0], p[1]))));
+  const sc = 0.68 * R / mx, P = p => [cx + p[0] * sc, cy - p[1] * sc];
+  let h = '';
+  // the slice of ring that the strip shows
+  const [ax, ay] = at(D.lo, R), [bx, by] = at(D.hi, R), large = D.hi - D.lo > 180 ? 1 : 0;
+  h += `<path d="M${ax} ${ay}A${R} ${R} 0 ${large} 0 ${bx} ${by}" fill="none" stroke="var(--ink)" stroke-opacity=".13" stroke-width="30"/>`;
+  h += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--line)"/>`;
+  FAINT.forEach(f => { if (Math.abs(f.lat) < 9) { const [x, y] = at(f.lon, R + f.lat * 1.1); h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${f.r * .8}" fill="var(--star)" opacity="${f.o}"/>`; } });
+  starPos.forEach(st => { if (Math.abs(st.lat) < 14) { const [x, y] = at(st.lon, R + st.lat * 1.1); h += `<circle cx="${x}" cy="${y}" r="${Math.max(1, 3.2 - st.mag * .8)}" fill="var(--star)"/>`; } });
+  [['Pisces', 5], ...CONS, ['Capricornus', 305], ['Aquarius', 335]].forEach(([nm, l]) => { const [x, y] = at(l, R - 24); h += `<text x="${x}" y="${y + 4}" text-anchor="middle" class="lbl" fill="var(--mute)" style="font-size:${W < 380 ? 12 : 14}px">${nm}</text>`; });
+  const [tx, ty] = at((D.lo + D.hi) / 2, R + 2);
+  // Earth, Sun, and each model's Mars with its path in Earth's frame
+  const [sx, sy] = P(D.sun[i]);
+  h += `<circle cx="${sx}" cy="${sy}" r="7" fill="#ffd36a"/><text x="${sx + 10}" y="${sy + 4}" font-size="12" fill="#ffd36a">Sun</text>`;
+  list.forEach(([k, col]) => {
+    let full = '', past = '';
+    D.v[k].forEach((p, j) => { const q = P(p), seg = (j ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); full += seg; if (j <= i) past += seg; });
+    h += `<path d="${full}" fill="none" stroke="${col}" stroke-opacity=".2" stroke-width="1.4"/><path d="${past}" fill="none" stroke="${col}" stroke-width="2"/>`;
+  });
+  list.forEach(([k, col]) => {
+    const lam = D.tr[k][i][0], [rx, ry] = at(lam, R), [mx2, my2] = P(D.v[k][i]);
+    h += `<line x1="${cx}" y1="${cy}" x2="${rx}" y2="${ry}" stroke="${col}" stroke-width="1.6" ${col === COL.c ? 'stroke-dasharray="5 4"' : ''} opacity=".9"/>`;
+    h += `<circle cx="${mx2}" cy="${my2}" r="5" fill="${col}" stroke="var(--deep)" stroke-width="2"/>`;
+    h += `<circle cx="${rx}" cy="${ry}" r="7" fill="${col}" stroke="var(--deep)" stroke-width="2"/>`;
+  });
+  const [fx, fy] = at(D.tr[S.focus][i][0], R), out = 18, ang = D.tr[S.focus][i][0] * D2R;
+  h += `<text x="${fx - Math.cos(ang) * out}" y="${fy + Math.sin(ang) * out + 4}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--mars)">${dms(D.tr[S.focus][i][0])}</text>`;
+  h += `<circle cx="${cx}" cy="${cy}" r="7" fill="#6fb4ff"/><text x="${cx}" y="${cy + 22}" text-anchor="middle" font-size="12" fill="#6fb4ff">Earth</text>`;
+  s.innerHTML = h;
+}
+
+// ---- unrolled time chart ----
+function drawTime() {
+  const s = $('tl'), W = s.clientWidth, H = s.clientHeight;
+  if (!W || !skyGeom) return;
+  const X = skyGeom.X, top = 10, bot = H - 14, Yt = k => top + (bot - top) * k / (D.n - 1);
+  let h = '';
+  for (let k = 0; k < D.n; k++) { const d = new Date(D.t0 + k * DAY); if (d.getUTCDate() === 1) { const y = Yt(k); h += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="8" y="${y - 4}" font-size="12" fill="var(--mute)">${d.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })}</text>`; } }
+  const list = [[S.focus, COL.f]]; if (S.cmp !== 'none') list.unshift([S.cmp, COL.c]);
+  list.forEach(([k, c]) => {
+    let full = '', past = '';
+    D.tr[k].forEach((p, j) => { const seg = (j ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Yt(j).toFixed(1); full += seg; if (j <= S.i) past += seg; });
+    h += `<path d="${full}" fill="none" stroke="${c}" stroke-opacity=".22" stroke-width="1.5"/><path d="${past}" fill="none" stroke="${c}" stroke-width="2.4"/>`;
+  });
+  D.st.forEach(st => { const yy = Yt((st.t - D.t0) / DAY); h += `<line x1="${W - 150}" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--cmp)" stroke-opacity=".6"/><text x="${W - 8}" y="${yy - 5}" text-anchor="end" font-size="12" fill="var(--cmp)">stands still ${fmtShort(st.t)}</text>`; });
+  const y = Yt(S.i);
+  h += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-opacity=".5" stroke-dasharray="3 4"/>`;
+  list.forEach(([k, c]) => { const x = X(D.tr[k][S.i][0]); if (x >= 0 && x <= W) h += `<circle cx="${x}" cy="${y}" r="5" fill="${c}"/>`; });
+  s.innerHTML = h;
+}
+
+// ---- orbit diagram ----
+function drawOrb() {
+  const s = $('orb'), W = s.clientWidth, H = s.clientHeight;
+  if (!W) return;
+  const k = S.focus, jd = jdOf(D.t0 + S.i * DAY), helio = k === 'cop' || k === 'real';
+  const R = helio ? 1.75 : 2.75, sc = Math.min(W, H) / 2 / R, cx = W / 2, cy = H / 2;
+  const P = v => [cx + v[0] * sc, cy - v[1] * sc];
+  const ring = (r, o = [0, 0], st = 'var(--line)', dash = '') => { const [x, y] = P(o); return `<circle cx="${x}" cy="${y}" r="${r * sc}" fill="none" stroke="${st}" stroke-width="1.3" ${dash ? `stroke-dasharray="${dash}"` : ''}/>`; };
+  const body = (v, r, c, t, dx = 10, dy = -10) => { const [x, y] = P(v); return `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>` + (t ? `<text x="${x + dx}" y="${y + dy}" font-size="13" fill="${c}" ${dx < 0 ? 'text-anchor="end"' : ''}>${t}</text>` : ''); };
+  let h = '', E, M, trail = [];
+  const eC = circle('earth', jd), mC = circle('mars', jd);
+  if (k === 'geo') {
+    const l = D.tr.geo[S.i][0] * D2R, r = 1.524; E = [0, 0]; M = [r * Math.cos(l), r * Math.sin(l)];
+    h += ring(r);
+    for (let j = 0; j <= S.i; j++) { const a = D.tr.geo[j][0] * D2R; trail.push([r * Math.cos(a), r * Math.sin(a)]); }
+  } else if (k === 'ptol') {
+    E = [0, 0]; const C = [mC[0], mC[1]], sun = [-eC[0], -eC[1]]; M = [C[0] + sun[0], C[1] + sun[1]];
+    h += ring(1.524, [0, 0], 'var(--line)') + ring(1, [0, 0], 'var(--line)', '2 5') + ring(1, C, 'var(--cmp)', '');
+    const [cx2, cy2] = P(C), [mx, my] = P(M);
+    h += `<line x1="${cx}" y1="${cy}" x2="${cx2}" y2="${cy2}" stroke="var(--mute)" stroke-opacity=".6"/><line x1="${cx2}" y1="${cy2}" x2="${mx}" y2="${my}" stroke="var(--cmp)" stroke-opacity=".8"/>`;
+    h += body(C, 3, 'var(--mute)', 'deferent', 8, 16) + body(sun, 7, '#ffd36a', 'Sun');
+    const [ex, ey] = P([C[0] * 1.0 + 0.72, C[1] + 0.72]);
+    h += `<text x="${ex}" y="${ey}" font-size="13" fill="var(--cmp)">epicycle</text>`;
+    for (let j = 0; j <= S.i; j++) { const jj = jdOf(D.t0 + j * DAY), a = circle('mars', jj), b = circle('earth', jj); trail.push([a[0] - b[0], a[1] - b[1]]); }
+  } else {
+    const kind = { cop: 'conc', ecc: 'ecc', equant: 'equant', real: 'kepler' }[k], f = (p, t) => pos(p, t, kind);
+    E = f('earth', jd); M = f('mars', jd);
+    ['earth', 'mars'].forEach(p => { let d = ''; const per = p === 'earth' ? 365.26 : 687; for (let j = 0; j <= 120; j++) { const q = P(f(p, jd + per * j / 120)); d += (j ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); } h += `<path d="${d}Z" fill="none" stroke="var(--line)" stroke-width="1.3"/>`; });
+    if (kind === 'ecc' || kind === 'equant') {
+      const [a, e, , , wb] = elems('mars', jd), w = wb * D2R, at = d => P([d * a * e * Math.cos(w), d * a * e * Math.sin(w)]);
+      const [c1, c2] = at(-1); h += `<path d="M${c1 - 5} ${c2}h10M${c1} ${c2 - 5}v10" stroke="var(--mute)"/><text x="${c1 + 8}" y="${c2 + 16}" font-size="12" fill="var(--mute)">centre</text>`;
+      if (kind === 'equant') { const [q1, q2] = at(-2); h += `<circle cx="${q1}" cy="${q2}" r="4" fill="none" stroke="var(--cmp)" stroke-width="1.5"/><text x="${q1 + 8}" y="${q2 - 8}" font-size="12" fill="var(--cmp)">equant</text>`; }
+    }
+    h += body([0, 0], 9, '#ffd36a', 'Sun', 12, 4);
+    for (let j = 0; j <= S.i; j++) trail.push(f('mars', jdOf(D.t0 + j * DAY)));
+  }
+  // trail of Mars in this frame: loops in the Earth-centred frames, plain arc round the Sun
+  h += `<path d="${trail.map((v, j) => (j ? 'L' : 'M') + P(v).map(n => n.toFixed(1)).join(' ')).join('')}" fill="none" stroke="var(--mars)" stroke-width="2" opacity=".7"/>`;
+  // line of sight from Earth through Mars to the edge
+  const [ex0, ey0] = P(E), [mx0, my0] = P(M), dx = mx0 - ex0, dy = my0 - ey0, L = Math.hypot(dx, dy) || 1;
+  const far = Math.max(W, H) * 1.5, lx = ex0 + dx / L * far, ly = ey0 + dy / L * far;
+  h += `<line x1="${ex0}" y1="${ey0}" x2="${lx}" y2="${ly}" stroke="var(--ink)" stroke-opacity=".55" stroke-dasharray="5 5"/>`;
+  const lon = D.tr[k][S.i][0];
+  h += body(E, 7, '#6fb4ff', 'Earth', -10, 20) + body(M, 6, 'var(--mars)', 'Mars');
+  s.innerHTML = h;
+  $('meas').innerHTML = `<b>Measured:</b> the direction of the dashed line, ${dms(lon)} along the ecliptic. <b>Not measured:</b> how far along it Mars sits.`;
+}
+
+// ---- numbers and notebook ----
+function readouts() {
+  const f = S.focus, ref = 'real', tf = D.tr[f], tr = D.tr[ref];
+  const g = j => sep([tf[j][0], tf[j][1]], [tr[j][0], tr[j][1]]);
+  let ss = 0, mx = 0; for (let j = 0; j < D.n; j++) { const v = g(j); ss += v * v; mx = Math.max(mx, v); }
+  $('gNow').textContent = deg(g(S.i)); $('gRms').textContent = deg(Math.sqrt(ss / D.n)); $('gMax').textContent = deg(mx);
+  $('gapH').textContent = f === 'real' ? 'This is the reference sky' : `How far ${MODELS[f].short} is off the real sky`;
+  let same = '';
+  if (f === 'ptol' || f === 'cop') { let m2 = 0; for (let j = 0; j < D.n; j++) m2 = Math.max(m2, sep(D.tr.ptol[j], D.tr.cop[j])); same = `Ptolemy and Copernicus put Mars on exactly the same spot every night: the largest difference here is ${m2.toFixed(4)}°. On the sky they are one model.`; }
+  else if (f === 'geo') same = 'A single circle can only drift one way. The backward hook in the real track is out of its reach.';
+  else if (f === 'ecc') same = 'Over twenty years, moving the Sun off-centre halves the worst miss, from 33\u00b0 to 17\u00b0. Most of what is left comes from Mars changing speed.';
+  else if (f === 'equant') same = 'The equant gets Mars\u2019s changing speed nearly right. What is left is mostly the ellipse\u2019s flattening.';
+  else same = 'Switch to another model to see how far it is from this one.';
+  $('same').textContent = same;
+  $('thM').textContent = MODELS[f].short;
+  const rows = [], step = 14;
+  for (let o = -3; o <= 3; o++) { const j = S.i + o * step; if (j >= 0 && j < D.n) rows.push(j); }
+  $('nb').innerHTML = rows.map(j => `<tr class="${j === S.i ? 'now' : ''}"><td>${fmtShort(D.t0 + j * DAY)}</td><td>${dms(tr[j][0])}</td><td>${(tr[j][1] >= 0 ? '+' : '−') + Math.abs(tr[j][1]).toFixed(1)}°</td><td>${dms(tf[j][0])}</td><td>${deg(g(j))}</td></tr>`).join('');
+  $('dateOut').textContent = fmtDate(D.t0 + S.i * DAY);
+  $('t').value = S.i; $('t').style.setProperty('--p', (S.i / (D.n - 1) * 100) + '%');
+  $('mdesc').textContent = DESC[f];
+}
+
+// ---- controls ----
+function renderControls() {
+  $('models').innerHTML = ORDER.map(k => `<button type="button" data-k="${k}" aria-pressed="${k === S.focus}">${MODELS[k].short}</button>`).join('');
+  $('cmp').innerHTML = `<option value="none">Nothing</option>` + ORDER.filter(k => k !== S.focus).map(k => `<option value="${k}" ${k === S.cmp ? 'selected' : ''}>${MODELS[k].name}</option>`).join('');
+  $('key').innerHTML = `<span><i style="background:var(--mars)"></i>${MODELS[S.focus].name}</span>` + (S.cmp !== 'none' ? `<span><i style="background:var(--cmp)"></i>${MODELS[S.cmp].name}</span>` : '');
+}
+$('span').innerHTML = SPANS.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+$('models').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.focus = b.dataset.k; if (S.cmp === S.focus) S.cmp = S.focus === 'real' ? 'ptol' : 'real'; renderControls(); drawDyn(); $('models').querySelector('[data-k=' + S.focus + ']').focus(); });
+$('cmp').addEventListener('change', e => { S.cmp = e.target.value; renderControls(); drawDyn(); });
+$('span').addEventListener('change', e => { S.span = SPANS.find(s => s.id === e.target.value); compute(); S.i = 0; drawSkyStatic(); });
+$('t').addEventListener('input', e => { S.i = +e.target.value; drawDyn(); });
+let last = 0, acc = 0;
+function tick(ts) {
+  if (!S.playing) return;
+  const dt = last ? (ts - last) / 1000 : 0; last = ts; acc += dt * +$('speed').value;
+  if (acc >= 1) { S.i = Math.min(D.n - 1, S.i + Math.floor(acc)); acc %= 1; drawDyn(); }
+  if (S.i >= D.n - 1) { setPlay(false); return; }
+  requestAnimationFrame(tick);
+}
+function setPlay(on) { S.playing = on; $('play').textContent = on ? 'Pause' : 'Play'; $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); if (on) { if (S.i >= D.n - 1) S.i = 0; last = 0; acc = 0; requestAnimationFrame(tick); } }
+$('play').addEventListener('click', () => setPlay(!S.playing));
+
+// ---------- section 2: the size of each miss over twenty years ----------
+const MK = [['cop', 'Sun-centred circles', 'Ptolemy\u2019s and Copernicus\u2019s simplest versions, which agree exactly', 'var(--mars)'],
+            ['ecc', 'Off-centre circles', 'Sun moved to where the real orbit\u2019s centre is', '#ffc847'],
+            ['equant', 'Off-centre + equant', 'Pace set from the equant, so Mars speeds up near the Sun', '#5ee0c0']];
+const ZOOMS = [[60, '60°, a big patch of sky'], [10, '10°, binoculars'], [1, '1°, two full Moons']];
+const LT0 = day('2014-01-01'), LN = Math.round((day('2034-12-31') - LT0) / DAY) + 1;
+const LD = { real: [], err: {} };
+MK.forEach(([k]) => LD.err[k] = []);
+const LP = {}; MK.forEach(([k]) => LP[k] = []);
+for (let i = 0; i < LN; i++) {
+  const jd = jdOf(LT0 + i * DAY), r = MODELS.real.sky(jd); LD.real.push(r);
+  MK.forEach(([k]) => { const p = MODELS[k].sky(jd); LP[k].push(p); LD.err[k].push(sep(p, r)); });
+}
+const worst = {}; MK.forEach(([k]) => { let w = 0, wi = 0; LD.err[k].forEach((v, i) => { if (v > w) { w = v; wi = i; } }); worst[k] = { v: w, i: wi }; });
+const rmsOf = k => Math.sqrt(LD.err[k].reduce((a, v) => a + v * v, 0) / LN);
+const M2 = { i: worst.cop.i, z: 60, playing: false }; // open on the simple circles' worst night
+$('mt').max = LN - 1;
+$('zoom').innerHTML = ZOOMS.map(([z, t]) => `<button type="button" data-z="${z}" aria-pressed="${z === M2.z}">${t}</button>`).join('');
+const MSHORT = { cop: 'Circles', ecc: 'Off-centre', equant: 'Equant' };
+const LOG0 = Math.log10(0.01), LOG1 = Math.log10(60);
+const logPct = v => Math.max(0, Math.min(100, (Math.log10(Math.max(v, 0.01)) - LOG0) / (LOG1 - LOG0) * 100));
+function drawMsky() {
+  const s = $('msky'), W = s.clientWidth, H = s.clientHeight;
+  if (!W) return;
+  const i = M2.i, [l0, b0] = LD.real[i], px = W / M2.z;
+  const X = l => W / 2 - wrap180(l - l0) * px, Y = b => H / 2 - (b - b0) * px;
+  let h = '';
+  if (Math.abs(b0) * px < H) h += `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mute)" stroke-opacity=".3" stroke-dasharray="2 6"/>`;
+  FAINT.forEach(f => { const x = X(f.lon), y = Y(f.lat); if (x > -2 && x < W + 2 && y > -2 && y < H + 2) h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${f.r}" fill="var(--star)" opacity="${f.o}"/>`; });
+  starPos.forEach(st => { const x = X(st.lon), y = Y(st.lat); if (x < -10 || x > W + 10 || y < -10 || y > H + 10) return; h += `<circle cx="${x}" cy="${y}" r="${Math.max(1.2, 4 - st.mag)}" fill="var(--star)"/>`; if (st.n) h += `<text x="${x + 7}" y="${y + 4}" class="lbl" fill="var(--star)" fill-opacity=".85">${st.n}</text>`; });
+  // scale cues: the full Moon to scale, and a round scale bar
+  const mr = 0.26 * px;
+  if (mr >= 2 && mr < H / 4) h += `<circle cx="${24 + mr}" cy="${H - 26 - mr}" r="${mr}" fill="#d9d4c3" opacity=".85"/><text x="${32 + 2 * mr}" y="${H - 22 - mr}" font-size="12" fill="var(--mute)">full Moon</text>`;
+  const opts = [[20, '20°'], [10, '10°'], [5, '5°'], [2, '2°'], [1, '1°'], [0.5, '30′'], [1 / 6, '10′'], [1 / 12, '5′'], [1 / 30, '2′']], [sv, sl] = opts.find(([v]) => v * px <= W * 0.3) || opts[opts.length - 1];
+  h += `<path d="M${W - 20 - sv * px} ${H - 18}h${sv * px}" stroke="var(--ink)" stroke-width="2"/><path d="M${W - 20 - sv * px} ${H - 23}v10M${W - 20} ${H - 23}v10" stroke="var(--ink)"/><text x="${W - 20 - sv * px / 2}" y="${H - 28}" text-anchor="middle" font-size="12" fill="var(--ink)">${sl}</text>`;
+  if (M2.z <= 1) h += `<circle cx="${W / 2}" cy="${H / 2}" r="${px / 30}" fill="none" stroke="var(--ink)" stroke-dasharray="3 3" opacity=".6"/><text x="${W / 2 + px / 30 + 6}" y="${H / 2 + px / 30}" font-size="12" fill="var(--mute)">Tycho's 2′</text>`;
+  // model dots, then the real Mars on top
+  const slots = [-18, 26, 44];
+  MK.forEach(([k, nm, , col], n) => {
+    const p = LP[k][i], x = X(p[0]), y = Y(p[1]), e = deg(LD.err[k][i]);
+    if (x >= 6 && x <= W - 6 && y >= 6 && y <= H - 6) {
+      h += `<circle cx="${x}" cy="${y}" r="6" fill="${col}" stroke="var(--bg)" stroke-width="2"/>`;
+      const right = x < W * 0.6;
+      h += `<text x="${x + (right ? 10 : -10)}" y="${y + slots[n] * (x > W * .45 && x < W * .55 ? 1 : 0.4) + 4}" text-anchor="${right ? 'start' : 'end'}" font-size="13" font-weight="600" fill="${col}">${MSHORT[k]} ${e}</text>`;
+    } else {
+      const dx = x - W / 2, dy = y - H / 2, t = Math.min((W / 2 - 14) / Math.abs(dx || 1e-9), (H / 2 - 14) / Math.abs(dy || 1e-9)), ex = W / 2 + dx * t, ey = H / 2 + dy * t, ang = Math.atan2(dy, dx) * R2D;
+      h += `<path d="M0 -7L12 0L0 7z" fill="${col}" transform="translate(${ex},${ey}) rotate(${ang})"/>`;
+      const right = ex < W / 2;
+      h += `<text x="${ex + (right ? 16 : -16)}" y="${Math.min(H - 40, Math.max(18, ey + 4 + n * 2))}" text-anchor="${right ? 'start' : 'end'}" font-size="13" font-weight="600" fill="${col}">${MSHORT[k]} ${e} off</text>`;
+    }
+  });
+  h += `<circle cx="${W / 2}" cy="${H / 2}" r="9" fill="none" stroke="var(--ink)" stroke-width="2.5"/><circle cx="${W / 2}" cy="${H / 2}" r="3" fill="var(--ink)"/><text x="${W / 2}" y="${H / 2 - 16}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">Real Mars</text>`;
+  s.innerHTML = h;
+}
+function drawErr() {
+  const s = $('err'), W = s.clientWidth, H = s.clientHeight;
+  if (!W) return;
+  const L = W < 520 ? 34 : 44, R = 10, T = 12, B = 26;
+  const X = i => L + (W - L - R) * i / (LN - 1), Y = v => T + (H - T - B) * (1 - logPct(v) / 100);
+  let h = '';
+  [[30, '30°'], [10, '10°'], [1, '1°'], [1 / 6, '10′'], [1 / 60, '1′']].forEach(([v, t]) => { h += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${t}</text>`; });
+  [[0.52, 'full Moon'], [1 / 30, 'Tycho, about 2′']].forEach(([v, t]) => { h += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ink)" stroke-opacity=".45" stroke-dasharray="4 4"/><text x="${W - R - 4}" y="${Y(v) - 5}" text-anchor="end" font-size="12" fill="var(--ink)" fill-opacity=".8">${t}</text>`; });
+  for (let y = 2014; y <= 2034; y += W < 520 ? 4 : 2) { const x = X((Date.UTC(y, 0, 1) - LT0) / DAY); h += `<text x="${x}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${y}</text>`; }
+  MK.forEach(([k, , , col]) => { let d = ''; for (let i = 0; i < LN; i += 3) d += (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(LD.err[k][i]).toFixed(1); h += `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>`; });
+  const w = worst.cop; h += `<text x="${X(w.i) + 8}" y="${Y(w.v) + 4}" font-size="12" fill="var(--mars)">${deg(w.v)}, ${fmtShort(LT0 + w.i * DAY)} ${new Date(LT0 + w.i * DAY).getUTCFullYear()}</text>`;
+  const cx = X(M2.i);
+  h += `<line x1="${cx}" x2="${cx}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-opacity=".6"/>`;
+  MK.forEach(([k, , , col]) => h += `<circle cx="${cx}" cy="${Y(LD.err[k][M2.i])}" r="4.5" fill="${col}" stroke="var(--deep)" stroke-width="2"/>`);
+  s.innerHTML = h;
+  s.dataset.l = L; s.dataset.r = R;
+}
+function drawRows() {
+  const i = M2.i;
+  $('mrows').innerHTML = MK.map(([k, nm, sub, col]) => `<div class="row"><div class="top"><span class="nm"><i style="background:${col}"></i>${nm}</span><span class="v">${deg(LD.err[k][i])}</span></div><div class="bar"><b style="width:${logPct(LD.err[k][i])}%;background:${col}"></b></div><div class="sub">${sub}. Typical ${deg(rmsOf(k))}, worst ${deg(worst[k].v)}.</div></div>`).join('')
+    + [['Full Moon, for scale', 0.52], ['Tycho\u2019s accuracy, about', 1 / 30]].map(([t, v]) => `<div class="row ref"><div class="top"><span class="nm">${t}</span><span class="v">${deg(v)}</span></div><div class="bar"><b style="width:${logPct(v)}%;background:var(--mute)"></b></div></div>`).join('')
+    + `<div class="sub">Bars use the same ten-times steps as the chart below.</div>`;
+  $('mdate').textContent = fmtDate(LT0 + i * DAY);
+  $('mt').value = i; $('mt').style.setProperty('--p', (i / (LN - 1) * 100) + '%');
+}
+const drawMiss = () => { drawMsky(); drawErr(); drawRows(); };
+$('mt').addEventListener('input', e => { M2.i = +e.target.value; drawMiss(); });
+$('zoom').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; M2.z = +b.dataset.z; $('zoom').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawMsky(); });
+$('err').addEventListener('pointerdown', e => { const s = $('err'), r = s.getBoundingClientRect(), L = +s.dataset.l, R = +s.dataset.r; M2.i = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left - L) / (r.width - L - R))) * (LN - 1)); drawMiss(); });
+let mlast = 0, macc = 0;
+function mtick(ts) {
+  if (!M2.playing) return;
+  const dt = mlast ? (ts - mlast) / 1000 : 0; mlast = ts; macc += dt * 90;
+  if (macc >= 1) { M2.i = Math.min(LN - 1, M2.i + Math.floor(macc)); macc %= 1; drawMiss(); }
+  if (M2.i >= LN - 1) { setMPlay(false); return; }
+  requestAnimationFrame(mtick);
+}
+function setMPlay(on) { M2.playing = on; $('mplay').textContent = on ? 'Pause' : 'Play'; $('mplay').setAttribute('aria-label', on ? 'Pause' : 'Play'); if (on) { if (M2.i >= LN - 1) M2.i = 0; mlast = 0; macc = 0; requestAnimationFrame(mtick); } }
+$('mplay').addEventListener('click', () => setMPlay(!M2.playing));
+const ro3 = new ResizeObserver(() => { drawMsky(); drawErr(); }); ro3.observe($('mskyFig')); ro3.observe($('errFig'));
+drawRows();
+
+// ---------- section 3: wedges ----------
+const ERAS = [
+  { id: 'eye', b: 'Naked eye', h: 'Naked eye', y: 'Hipparchus and Ptolemy, about 150 BC to AD 150', w: 30 / 60,
+    t: 'Directions good to about half a degree, the width of a full Moon. Distance: nothing at all. Each wedge runs out forever.' },
+  { id: 'tycho', b: 'Tycho', h: 'Tycho Brahe', y: 'Hven and Prague, 1576 to 1601', w: 3 / 60,
+    t: 'Huge instruments and careful method made each wedge about ten times thinner. Still no distance: too thin to see at this scale, so look at the close-up.' },
+  { id: 'kepler', b: 'Kepler\u2019s pairs', h: 'Kepler\u2019s pairs', y: 'from Tycho\u2019s records, 1600s', w: 3 / 60,
+    t: 'Mars returns to the same point of its orbit every 687 days, but Earth does not. Two sightings a Mars year apart are wedges from two places, and where they cross is Mars. Each crossing adds a dot, and the dots trace the orbit. The distances come out in units of Earth\u2019s orbit, not miles.' },
+  { id: 'par', b: '1672 parallax', h: '1672 parallax', y: 'Cassini in Paris and Richer in Cayenne', w: 3 / 60,
+    t: 'Two observers an ocean apart sighted Mars at the same time. The tiny shift between them gave the first distance measured directly, within about 7%, and with it a scale in kilometres. The endless wedge becomes a short bar.' },
+  { id: 'radar', b: 'Radar', h: 'Radar and spacecraft', y: 'from the 1960s', w: 0,
+    t: 'Bounce radio waves off a planet, or time a signal from a spacecraft, and the distance comes back to within metres. The wedge has become a point.' }
+];
+const AU = 149597870.7, WT0 = day('2016-01-01'), WN = Math.round((day('2032-12-31') - WT0) / DAY) + 1, MY = 687;
+const W3 = { era: 'eye', i: Math.round((day('2022-12-08') - WT0) / DAY), playing: false };
+const xy = (p, jd) => { const v = pos(p, jd, 'kepler'); return [v[0], v[1]]; };
+const elong = (E, M) => { const a = [-E[0], -E[1]], b = [M[0] - E[0], M[1] - E[1]]; return Math.acos((a[0] * b[0] + a[1] * b[1]) / Math.hypot(...a) / Math.hypot(...b)) * R2D; };
+const seenAt = jd => elong(xy('earth', jd), xy('mars', jd)) > 30, seen = j => seenAt(jdOf(WT0 + j * DAY)), MYD = 686.98;
+function cross(E1, u1, E2, u2) { const den = u1[0] * u2[1] - u1[1] * u2[0]; if (Math.abs(den) < 1e-6) return null; const s = ((E2[0] - E1[0]) * u2[1] - (E2[1] - E1[1]) * u2[0]) / den; return [E1[0] + s * u1[0], E1[1] + s * u1[1]]; }
+const dirTo = (E, M) => { const d = Math.hypot(M[0] - E[0], M[1] - E[1]); return [(M[0] - E[0]) / d, (M[1] - E[1]) / d]; };
+// Kepler's crossings: every pair of sightings one Mars year apart, both away from the Sun's glare
+const KX = [];
+for (let j = MY; j < WN; j += 4) {
+  const a = jdOf(WT0 + j * DAY), b = a - MYD;
+  if (!seenAt(a) || !seenAt(b)) continue;
+  const E1 = xy('earth', a), E2 = xy('earth', b), u1 = dirTo(E1, xy('mars', a)), u2 = dirTo(E2, xy('mars', b));
+  if (Math.abs(u1[0] * u2[1] - u1[1] * u2[0]) < Math.sin(12 * D2R)) continue;   // rays too nearly parallel to cross cleanly
+  const c = cross(E1, u1, E2, u2);
+  if (c) KX.push({ j, c });
+}
+$('wt').max = WN - 1;
+$('eras').innerHTML = ERAS.map(e => `<button type="button" data-e="${e.id}" aria-pressed="${e.id === W3.era}">${e.b}</button>`).join('');
+function drawW() {
+  const s = $('wsk'), W = s.clientWidth, H = s.clientHeight;
+  if (!W) return;
+  const era = ERAS.find(e => e.id === W3.era), i = W3.i, jd = jdOf(WT0 + i * DAY);
+  const sc = Math.min(W, H) / 2 / 1.78, cx = W / 2, cy = H / 2, P = v => [cx + v[0] * sc, cy - v[1] * sc], far = Math.hypot(W, H) / sc;
+  let h = '<defs>', g = '';
+  // orbits
+  ['earth', 'mars'].forEach(p => { let d = ''; const per = p === 'earth' ? 365.26 : 687; for (let k = 0; k <= 120; k++) { const q = P(xy(p, jd + per * k / 120)); d += (k ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); } g += `<path d="${d}Z" fill="none" stroke="${p === 'earth' ? '#6fb4ff' : 'var(--mars)'}" stroke-opacity="${p === 'earth' ? .5 : .22}" stroke-width="1.3" ${p === 'mars' ? 'stroke-dasharray="3 5"' : ''}/>`; });
+  const [sx, sy] = P([0, 0]); g += `<circle cx="${sx}" cy="${sy}" r="9" fill="#ffd36a"/><text x="${sx + 12}" y="${sy + 4}" font-size="13" fill="#ffd36a">Sun</text>`;
+  // the sightings to draw: the last few months, or the current Kepler pair
+  const list = [];
+  if (era.id === 'kepler') { if (seenAt(jd)) list.push(jd); if (seenAt(jd - MYD)) list.push(jd - MYD); }
+  else if (seen(i)) list.push(jd);
+  list.forEach((t, n) => {
+    const E = xy('earth', t), M = xy('mars', t), u = dirTo(E, M), d = Math.hypot(M[0] - E[0], M[1] - E[1]);
+    const op = era.id === 'kepler' ? 1 : Math.max(.15, 1 - n * .09), [ex, ey] = P(E), now = t === jd;
+    if (era.id === 'radar') { if (now) g += `<circle cx="${P(M)[0]}" cy="${P(M)[1]}" r="11" fill="none" stroke="var(--cmp)" stroke-width="1.5"/>`; g += `<circle cx="${P(M)[0]}" cy="${P(M)[1]}" r="3" fill="var(--cmp)" opacity="${op}"/>`; }
+    else if (era.id === 'par') { const a = P([E[0] + u[0] * d * .93, E[1] + u[1] * d * .93]), b = P([E[0] + u[0] * d * 1.07, E[1] + u[1] * d * 1.07]); g += `<line x1="${ex}" y1="${ey}" x2="${a[0]}" y2="${a[1]}" stroke="var(--cmp)" stroke-opacity="${op * .25}"/><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--cmp)" stroke-width="5" stroke-linecap="round" opacity="${op}"/>`; }
+    else {
+      const hw = era.w / 2 * D2R, L = far + 2, end = (sg) => P([E[0] + L * (u[0] * Math.cos(hw) - sg * u[1] * Math.sin(hw)), E[1] + L * (u[1] * Math.cos(hw) + sg * u[0] * Math.sin(hw))]);
+      const [ax, ay] = end(1), [bx, by] = end(-1), [fx, fy] = P([E[0] + u[0] * L, E[1] + u[1] * L]);
+      h += `<linearGradient id="sky-wg${n}" gradientUnits="userSpaceOnUse" x1="${ex}" y1="${ey}" x2="${fx}" y2="${fy}"><stop offset="0" stop-color="#b6e3ff" stop-opacity="${.75 * op}"/><stop offset=".6" stop-color="#b6e3ff" stop-opacity="${.25 * op}"/><stop offset="1" stop-color="#b6e3ff" stop-opacity="0"/></linearGradient>`;
+      g += `<polygon points="${ex},${ey} ${ax},${ay} ${bx},${by}" fill="url(#sky-wg${n})"/><line x1="${ex}" y1="${ey}" x2="${fx}" y2="${fy}" stroke="url(#sky-wg${n})" stroke-width="1"/>`;
+    }
+    g += `<circle cx="${ex}" cy="${ey}" r="${now ? 6 : 3}" fill="#6fb4ff" opacity="${now ? 1 : op}"/>`;
+    if (era.id === 'kepler') g += `<text x="${ex + 9}" y="${ey + 16}" font-size="12" fill="#6fb4ff">${now ? 'Earth now' : 'Earth, 687 days earlier'}</text>`;
+  });
+  if (era.id === 'kepler') { KX.filter(k => k.j <= i).forEach(k => { const [x, y] = P(k.c); g += `<circle cx="${x}" cy="${y}" r="2.6" fill="var(--mars)"/>`; }); }
+  const Mn = xy('mars', jd), [mx, my] = P(Mn), En = P(xy('earth', jd));
+  g += `<circle cx="${mx}" cy="${my}" r="5" fill="none" stroke="var(--mars)" stroke-width="1.5"/><text x="${mx + 9}" y="${my - 9}" font-size="12" fill="var(--mars)">where Mars really is</text>`;
+  if (era.id !== 'kepler') g += `<text x="${En[0] + 9}" y="${En[1] + 16}" font-size="12" fill="#6fb4ff">Earth</text>`;
+  if (!seen(i)) g += `<text x="${W / 2}" y="28" text-anchor="middle" font-size="14" fill="var(--ink)">Mars is too close to the Sun to see tonight</text>`;
+  s.innerHTML = h + '</defs>' + g;
+}
+function drawZ() {
+  const s = $('zsk'), Wz = s.clientWidth;
+  if (!Wz) return;
+  const era = ERAS.find(e => e.id === W3.era), i = W3.i, jd = jdOf(WT0 + i * DAY), E = xy('earth', jd), M = xy('mars', jd);
+  const span = 0.06, k = Wz / span, c = Wz / 2, d = Math.hypot(M[0] - E[0], M[1] - E[1]);
+  const Q = v => [c + (v[0] - M[0]) * k, c - (v[1] - M[1]) * k];
+  const band = (P0, u, hw, col, op) => { const n = [-u[1], u[0]], B = 1; const pts = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => Q([P0[0] + a * B * u[0] + b * hw * n[0], P0[1] + a * B * u[1] + b * hw * n[1]])); return `<polygon points="${pts.map(p => p.join(',')).join(' ')}" fill="${col}" fill-opacity="${op}"/>`; };
+  let h = '', facts = [];
+  const u = dirTo(E, M), hw = d * Math.tan(era.w / 2 * D2R), km = v => v >= 1e6 ? (v / 1e6).toFixed(1) + ' million km' : Math.round(v / 1e3).toLocaleString('en-GB') + ' thousand km';
+  if (!seen(i)) h += `<text x="${c}" y="${c}" text-anchor="middle" font-size="13" fill="var(--mute)">No sighting tonight</text>`;
+  else if (era.id === 'eye' || era.id === 'tycho') {
+    h += band(M, u, hw, '#b6e3ff', .45);
+    facts = [['Direction', `to about ${era.id === 'eye' ? 'half a degree' : '3 arcminutes'}`], ['Distance', 'unknown'], ['Wedge width at Mars', km(2 * hw * AU) + ' in today\u2019s units']];
+  } else if (era.id === 'kepler') {
+    const t2 = jd - MYD;
+    if (seenAt(t2)) {
+      const E2 = xy('earth', t2), M2p = xy('mars', t2), u2 = dirTo(E2, M2p), hw2 = Math.hypot(M2p[0] - E2[0], M2p[1] - E2[1]) * Math.tan(era.w / 2 * D2R);
+      h += band(M, u, hw, '#b6e3ff', .3) + band(M2p, u2, hw2, '#b6e3ff', .3);
+      const n1 = [-u[1], u[0]], n2 = [-u2[1], u2[0]], o1 = n1[0] * M[0] + n1[1] * M[1], o2 = n2[0] * M2p[0] + n2[1] * M2p[1], det = n1[0] * n2[1] - n1[1] * n2[0];
+      const vtx = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => { const r1 = o1 + a * hw, r2 = o2 + b * hw2; return [(r1 * n2[1] - r2 * n1[1]) / det, (n1[0] * r2 - n2[0] * r1) / det]; });
+      h += `<polygon points="${vtx.map(v => Q(v).join(',')).join(' ')}" fill="var(--mars)" fill-opacity=".85"/>`;
+      let L = 0; for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) L = Math.max(L, Math.hypot(vtx[a][0] - vtx[b][0], vtx[a][1] - vtx[b][1]));
+      const ang = Math.acos(Math.abs(u[0] * u2[0] + u[1] * u2[1])) * R2D;
+      facts = [['Direction', 'to about 3 arcminutes, twice'], ['Rays cross at', Math.round(ang) + '°'], ['Crossing region', `about ${km(L * AU)} across, in today\u2019s units`], ['Scale in km', 'still unknown']];
+    } else { h += band(M, u, hw, '#b6e3ff', .45); facts = [['Pair', 'no sighting 687 days earlier, so no crossing tonight']]; }
+  } else if (era.id === 'par') {
+    h += band(M, u, hw, '#b6e3ff', .45);
+    const a = Q([M[0] - u[0] * d * .07, M[1] - u[1] * d * .07]), b = Q([M[0] + u[0] * d * .07, M[1] + u[1] * d * .07]);
+    h += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--cmp)" stroke-width="6" stroke-linecap="round"/>`;
+    h += `<text x="10" y="${Wz - 12}" font-size="12" fill="var(--mute)">the bar runs ${(d * .07).toFixed(2)} AU each way, past the edges</text>`;
+    facts = [['Direction', 'to arcminutes'], ['Distance', 'to about 7%'], ['Depth uncertainty', '\u00b1' + km(d * .07 * AU)]];
+  } else {
+    h += `<circle cx="${c}" cy="${c}" r="1.5" fill="var(--cmp)"/><circle cx="${c}" cy="${c}" r="14" fill="none" stroke="var(--cmp)" stroke-dasharray="3 3"/>`;
+    facts = [['Direction', 'far below an arcsecond'], ['Distance', 'to metres'], ['At this zoom', 'smaller than a pixel']];
+  }
+  h += `<circle cx="${c}" cy="${c}" r="3" fill="none" stroke="var(--mars)" stroke-width="1.2"/>`;
+  s.innerHTML = h;
+  facts.unshift(['Earth to Mars tonight', km(d * AU)]);
+  $('eFacts').innerHTML = facts.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('eH').textContent = era.h; $('eYears').textContent = era.y; $('eTxt').textContent = era.t;
+  $('wdate').textContent = fmtDate(WT0 + i * DAY);
+  $('wt').value = i; $('wt').style.setProperty('--p', (i / (WN - 1) * 100) + '%');
+}
+const drawWedge = () => { drawW(); drawZ(); };
+$('wt').addEventListener('input', e => { W3.i = +e.target.value; drawWedge(); });
+$('eras').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; W3.era = b.dataset.e; $('eras').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (W3.era === 'kepler' && !KX.some(k => k.j <= W3.i)) W3.i = KX[0].j; drawWedge(); });
+let wlast = 0, wacc = 0;
+function wtick(ts) {
+  if (!W3.playing) return;
+  const dt = wlast ? (ts - wlast) / 1000 : 0; wlast = ts; wacc += dt * 60;
+  if (wacc >= 1) { W3.i = Math.min(WN - 1, W3.i + Math.floor(wacc)); wacc %= 1; drawWedge(); }
+  if (W3.i >= WN - 1) { setWPlay(false); return; }
+  requestAnimationFrame(wtick);
+}
+function setWPlay(on) { W3.playing = on; $('wplay').textContent = on ? 'Pause' : 'Play'; $('wplay').setAttribute('aria-label', on ? 'Pause' : 'Play'); if (on) { if (W3.i >= WN - 1) W3.i = W3.era === 'kepler' ? KX[0].j : 0; wlast = 0; wacc = 0; requestAnimationFrame(wtick); } }
+$('wplay').addEventListener('click', () => setWPlay(!W3.playing));
+const ro4 = new ResizeObserver(drawWedge); ro4.observe($('wFig')); ro4.observe($('zFig'));
+
+compute();
+// open on today's date when it falls inside the first span
+const today = new Date(), tday = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+S.i = Math.max(0, Math.min(D.n - 1, Math.round((tday - D.t0) / DAY)));
+renderControls();
+const ro = new ResizeObserver(() => drawSkyStatic()); ro.observe($('skyFig'));
+const ro2 = new ResizeObserver(() => { drawRing(); drawTime(); drawOrb(); }); ro2.observe($('timeFig')); ro2.observe($('orbFig')); ro2.observe($('ringFig'));
+}
+</script>

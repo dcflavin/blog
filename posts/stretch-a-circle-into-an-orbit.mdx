@@ -1,0 +1,24 @@
+---
+title: "Stretch a circle, and the Sun slides off-centre"
+description: "Planets don't move in circles but in ellipses: circles stretched one way. Drag the slider to stretch one. Watch where the Sun ends up, and how the planet speeds up whenever it swings close."
+dek: "Planets don't move in circles but in ellipses: circles stretched one way. Drag the slider to stretch one. Watch where the Sun ends up, and how the planet speeds up whenever it swings close."
+pubDate: 2026-12-14
+draft: true
+category: "Orbits"
+kind: "Interactive"
+tags: ["Astronomy", "Mars", "Interactive"]
+---
+
+import MarsEllipse from '../src/components/mars/MarsEllipse.astro';
+
+{/* Ported from the standalone "Stretch a Circle into an Orbit" page. Write the post around the figure. */}
+
+<MarsEllipse />
+
+## What the picture shows
+
+- **The two foci.** Every ellipse has two special points on its long axis. The Sun sits on one; the other is empty. Pin a loop of string at both, pull it tight with a pencil and you draw the ellipse: the two lengths always add up to the long axis. Tick “The string” to see it.
+- **Equal areas.** Each shaded slice is what the line from the Sun sweeps out in one twelfth of the orbit, 57 days. Short fat slices near the Sun, long thin ones far away, all with exactly the same area. That is Kepler's second law, and it is why the planet speeds up near the Sun.
+- **Same year, any shape.** The long axis stays at Mars's 1.524 AU, so every shape here takes 687 days to go round: by Kepler's third law the year depends only on the long axis. Speeds are worked out for an orbit that size round our Sun. A preset copies a body's shape, not its size: Halley's comet's real orbit is about twelve times longer.
+- The arrow on the planet grows with its speed, compared with its own top speed on that orbit.
+- Mars's real numbers: eccentricity 0.0934, closest 1.381 AU (207 million km), farthest 1.666 AU (249 million km), speed 26.5 km/s at closest and 22.0 km/s at farthest. The dashed ring is a circle the same length as the orbit, centred on the ellipse's centre, for comparison.

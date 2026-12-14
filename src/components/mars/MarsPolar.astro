@@ -1,0 +1,144 @@
+---
+// A Planet's Address: interactive explainer, ported from the standalone page
+// (textbook-visuals/src/polar.html in the Claude project) by blog-port/convert.mjs.
+//
+// Night-palette figure that breaks out wider than the article column.
+// Use once per page: element ids carry the "pol-" prefix.
+import './mars-wide.css';
+import './mars-explainer.css';
+---
+
+<div class="mx-wide not-prose">
+<div class="mx mx-polar">
+<div class="band" style="padding-top:12px"><div class="wrap stage">
+  <div>
+    <div class="fig" id="pol-pFig"><svg id="pol-ps" tabindex="0" role="img" aria-label="Top-down map with a polar grid. Drag Mars, or use the arrow keys: left and right turn it, up and down move it out and in."></svg></div>
+    <p class="hint" id="pol-hint">Drag Mars anywhere. On a keyboard, arrows turn it and move it in and out.</p>
+  </div>
+  <div class="panel ctl">
+    <label id="pol-oL">Measure from</label>
+    <div class="seg" id="pol-org" role="group" aria-labelledby="pol-oL">
+      <button type="button" data-o="sun" aria-pressed="true">The Sun</button>
+      <button type="button" data-o="earth" aria-pressed="false">Earth, where we stand</button>
+    </div>
+    <div class="two">
+      <div class="ang"><b id="pol-vA">0°</b><span>angle</span><em id="pol-eA"></em></div>
+      <div class="dis"><b id="pol-vR">0 AU</b><span>distance</span><em id="pol-eR"></em></div>
+    </div>
+    <p class="say" id="pol-say" aria-live="polite"></p>
+    <button class="btn" id="pol-today">Put Mars where it is today</button>
+  </div>
+</div></div>
+</div>
+</div>
+
+<style is:global>
+.mx.mx-polar .stage{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(18px,3vw,36px);align-items:start}
+.mx.mx-polar #pol-pFig{aspect-ratio:1/1;width:100%;max-width:640px;margin:0 auto;background:var(--deep);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mx.mx-polar #pol-ps{cursor:grab}.mx.mx-polar #pol-ps:focus-visible{outline:2px solid var(--cmp);outline-offset:-2px}
+.mx.mx-polar .ctl label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px}
+.mx.mx-polar .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0 8px}
+.mx.mx-polar .two div{border-top:1px solid var(--line);padding-top:8px}
+.mx.mx-polar .two b{display:block;font:600 clamp(30px,4vw,40px)/1 var(--ui);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mx.mx-polar .two .ang b{color:var(--cmp)}.mx.mx-polar .two .dis b{color:var(--mars)}
+.mx.mx-polar .two span{font-size:13px;color:var(--mute)}
+.mx.mx-polar .two em{display:block;font-style:normal;font-size:13px;color:var(--mute);margin-top:4px;min-height:1.4em}
+.mx.mx-polar .say{color:var(--ink);font-size:15px;min-height:4.5em}
+.mx.mx-polar .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+@media(max-width:800px){.mx.mx-polar .stage{grid-template-columns:minmax(0,1fr)}.mx.mx-polar .ctl{order:-1}}
+</style>
+
+<script>
+// @ts-nocheck
+import { D2R, EL, jdOf, wrap180, wrap360, elems, inPlane, pos, kepler, circle, lonlat, sub, MODELS, fitOffset, sep, stations, R2D } from '../../lib/mars-model.js';
+{
+const $ = id => document.getElementById('pol-' + id);
+const AU = 149.6, R = 2.55;
+const now = new Date(), jd0 = jdOf(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+const earth = kepler('earth', jd0), marsToday = kepler('mars', jd0);
+const ORB = { earth: [], mars: [] };
+[['earth', 365.26], ['mars', 686.98]].forEach(([p, per]) => { for (let j = 0; j <= 160; j++) ORB[p].push(kepler(p, jd0 + per * j / 160)); });
+let mars = [marsToday[0], marsToday[1]], origin = 'sun', drag = false;
+const todayTxt = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+$('today').textContent = `Put Mars where it is today, ${todayTxt}`;
+
+const polar = (p, o) => { const dx = p[0] - o[0], dy = p[1] - o[1]; return { r: Math.hypot(dx, dy), a: wrap360(Math.atan2(dy, dx) * R2D) }; };
+const O = () => origin === 'sun' ? [0, 0] : [earth[0], earth[1]];
+let G = null;
+function draw() {
+  const s = $('ps'), W = s.clientWidth, H = s.clientHeight; if (!W) return;
+  const sc = Math.min(W, H) / 2 / R, cx = W / 2, cy = H / 2;
+  const P = v => [cx + v[0] * sc, cy - v[1] * sc];
+  G = { sc, cx, cy };
+  const o = O(), [ox, oy] = P(o), small = W < 440;
+  let h = '';
+  // polar grid round the chosen origin
+  for (let r = 0.5; r <= 4.5; r += 0.5) h += `<circle cx="${ox}" cy="${oy}" r="${r * sc}" fill="none" stroke="var(--line)" stroke-width="${r % 1 ? .8 : 1.4}"/>`;
+  for (let a = 0; a < 360; a += 30) { const t = a * D2R; h += `<line x1="${ox}" y1="${oy}" x2="${ox + Math.cos(t) * 6 * sc}" y2="${oy - Math.sin(t) * 6 * sc}" stroke="var(--line)" stroke-width="${a % 90 ? .8 : 1.4}"/>`; }
+  for (let r = 1; r <= 2; r++) { const x = ox + r * sc, y = oy; if (x < W - 20) h += `<text x="${x + 4}" y="${y - 6}" font-size="11" fill="var(--mute)">${r} AU</text>`; }
+  // angle labels where the main spokes meet the edge of the picture
+  [[0, '0°'], [90, '90°'], [180, '180°'], [270, '270°']].forEach(([a, t]) => {
+    const dx = Math.cos(a * D2R), dy = -Math.sin(a * D2R), k = Math.min(dx > 0 ? (W - 22 - ox) / dx : dx < 0 ? (22 - ox) / dx : 1e9, dy > 0 ? (H - 14 - oy) / dy : dy < 0 ? (16 - oy) / dy : 1e9);
+    h += `<text x="${ox + dx * k}" y="${oy + dy * k + 4}" text-anchor="middle" font-size="12" fill="var(--mute)">${t}</text>`;
+  });
+  h += `<text x="${W - 10}" y="${small ? 34 : 22}" text-anchor="end" font-size="12" fill="var(--mute)">${small ? '0° = March equinox →' : '0° points to the March equinox point →'}</text>`;
+  // real orbits, faint
+  ['earth', 'mars'].forEach(p => h += `<path d="${ORB[p].map((v, j) => (j ? 'L' : 'M') + P(v).map(n => n.toFixed(1)).join(' ')).join('')}Z" fill="none" stroke="${p === 'earth' ? 'var(--earth)' : 'var(--mars)'}" stroke-opacity=".3" stroke-width="1.4" stroke-dasharray="4 5"/>`);
+  const pm = polar(mars, o), [mx, my] = P(mars), ang = pm.a * D2R;
+  // 0° reference and the angle arc
+  const ar = Math.min(pm.r * sc * .45, 46);
+  h += `<line x1="${ox}" y1="${oy}" x2="${ox + Math.max(ar + 30, 70)}" y2="${oy}" stroke="var(--cmp)" stroke-width="2"/>`;
+  h += `<path d="M${ox + ar} ${oy}A${ar} ${ar} 0 ${pm.a > 180 ? 1 : 0} 0 ${ox + ar * Math.cos(ang)} ${oy - ar * Math.sin(ang)}" fill="none" stroke="var(--cmp)" stroke-width="2.5"/>`;
+  const lr = ar + 16;
+  h += `<text x="${ox + lr * Math.cos(ang / 2)}" y="${oy - lr * Math.sin(ang / 2) + 4}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--cmp)">${Math.round(pm.a)}°</text>`;
+  if (origin === 'sun') {
+    h += `<line x1="${ox}" y1="${oy}" x2="${mx}" y2="${my}" stroke="var(--mars)" stroke-width="2.5"/>`;
+    h += `<text x="${(ox + mx) / 2 - 12 * Math.sin(ang)}" y="${(oy + my) / 2 - 12 * Math.cos(ang) + 4}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--mars)">${pm.r.toFixed(2)} AU</text>`;
+  } else {
+    const far = 3 * Math.max(W, H), ex = ox + Math.cos(ang) * far, ey = oy - Math.sin(ang) * far;
+    h += `<line x1="${ox}" y1="${oy}" x2="${ex}" y2="${ey}" stroke="var(--mars)" stroke-width="2" stroke-dasharray="7 6"/>`;
+    // a few ghost Marses along the line of sight
+    [0.45, 0.7, 1.5, 2.2].forEach(f => { const q = [o[0] + (mars[0] - o[0]) * f, o[1] + (mars[1] - o[1]) * f], [qx, qy] = P(q); if (qx > 0 && qx < W && qy > 0 && qy < H && Math.hypot(qx - mx, qy - my) > 22 && Math.hypot(qx - ox, qy - oy) > 22) h += `<circle cx="${qx}" cy="${qy}" r="6" fill="none" stroke="var(--mars)" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="2 3"/>`; });
+  }
+  // bodies
+  const [sx, sy] = P([0, 0]), [ex, ey] = P(earth);
+  h += `<circle cx="${sx}" cy="${sy}" r="15" fill="var(--sun)" opacity=".18"/><circle cx="${sx}" cy="${sy}" r="8" fill="var(--sun)"/><text x="${sx - 12}" y="${sy + 22}" text-anchor="end" font-size="13" fill="var(--sun)">Sun</text>`;
+  h += `<circle cx="${ex}" cy="${ey}" r="7" fill="var(--earth)" stroke="var(--deep)" stroke-width="2"/><text x="${ex + (ex < cx ? -12 : 12)}" y="${ey + 20}" text-anchor="${ex < cx ? 'end' : 'start'}" font-size="13" fill="var(--earth)">Earth</text>`;
+  h += `<circle cx="${mx}" cy="${my}" r="20" fill="var(--mars)" opacity="${drag ? .3 : .16}"/><circle cx="${mx}" cy="${my}" r="8" fill="var(--mars)" stroke="var(--deep)" stroke-width="2"/>`;
+  h += `<text x="${mx + (mx < W - 70 ? 14 : -14)}" y="${my - 14}" text-anchor="${mx < W - 70 ? 'start' : 'end'}" font-size="14" font-weight="600" fill="var(--mars)">Mars</text>`;
+  s.innerHTML = h;
+  words(pm);
+}
+function words(pm) {
+  const d = Math.round(pm.r * AU);
+  $('vA').textContent = Math.round(pm.a) + '°';
+  if (origin === 'sun') {
+    $('vR').textContent = pm.r.toFixed(2) + ' AU';
+    $('eA').textContent = 'anticlockwise from 0°';
+    $('eR').textContent = `${d} million km`;
+    $('say').textContent = `Same point, two ways: on graph paper Mars is ${Math.abs(mars[0]).toFixed(2)} AU ${mars[0] >= 0 ? 'right' : 'left'} and ${Math.abs(mars[1]).toFixed(2)} AU ${mars[1] >= 0 ? 'up' : 'down'}. As an angle and a distance, an orbit is simple: the distance barely changes while the angle goes all the way round.`;
+    $('hint').textContent = 'Drag Mars anywhere. On a keyboard, arrows turn it and move it in and out.';
+  } else {
+    $('vR').textContent = '?';
+    $('eA').textContent = 'where Mars sits among the stars';
+    $('eR').textContent = `really ${pm.r.toFixed(2)} AU, but you can’t see that`;
+    $('say').textContent = 'From Earth, Mars is a dot against the stars. You can measure which way it lies very precisely. How far away it is along that line, you cannot see at all: every ringed spot on the dashed line looks the same.';
+    $('hint').textContent = 'Try it: drag Mars along the dashed line. The angle never changes.';
+  }
+}
+function setMars(p) { const r = Math.hypot(p[0], p[1]), k = r > 2.4 ? 2.4 / r : 1; mars = [p[0] * k, p[1] * k]; draw(); }
+const toAU = ev => { const b = $('ps').getBoundingClientRect(); return [(ev.clientX - b.left - G.cx) / G.sc, -(ev.clientY - b.top - G.cy) / G.sc]; };
+$('ps').addEventListener('pointerdown', ev => { if (!G) return; const q = toAU(ev); if (Math.hypot(q[0] - mars[0], q[1] - mars[1]) * G.sc > 60) return; drag = true; $('ps').setPointerCapture(ev.pointerId); setMars(q); ev.preventDefault(); });
+$('ps').addEventListener('pointermove', ev => { if (drag) setMars(toAU(ev)); });
+const stop = () => { if (drag) { drag = false; draw(); } };
+$('ps').addEventListener('pointerup', stop); $('ps').addEventListener('pointercancel', stop);
+$('ps').addEventListener('keydown', ev => {
+  const o = O(), pm = polar(mars, o); let a = pm.a, r = pm.r;
+  if (ev.key === 'ArrowLeft') a += 3; else if (ev.key === 'ArrowRight') a -= 3; else if (ev.key === 'ArrowUp') r += 0.05; else if (ev.key === 'ArrowDown') r = Math.max(0.05, r - 0.05); else return;
+  ev.preventDefault(); setMars([o[0] + r * Math.cos(a * D2R), o[1] + r * Math.sin(a * D2R)]);
+});
+$('org').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; origin = b.dataset.o; $('org').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+$('today').addEventListener('click', () => { mars = [marsToday[0], marsToday[1]]; draw(); });
+const ro = new ResizeObserver(draw); ro.observe($('pFig'));
+}
+</script>

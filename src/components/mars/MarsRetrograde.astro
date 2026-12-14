@@ -1,0 +1,375 @@
+---
+// Why Mars Goes Backwards: interactive explainer, ported from the standalone page
+// (textbook-visuals/src/retrograde.html in the Claude project) by blog-port/convert.mjs.
+//
+// Night-palette figure that breaks out wider than the article column.
+// Use once per page: element ids carry the "ret-" prefix.
+import './mars-wide.css';
+import './mars-explainer.css';
+---
+
+<div class="mx-wide not-prose">
+<div class="mx mx-retrograde">
+<section class="band runs" aria-label="Two runners" style="padding-top:12px"><div class="wrap">
+  <h2 class="t">Start with two runners</h2>
+  <p class="lede">You're on the inside lane and quicker. Your friend runs the outside lane, which is raised like an upper deck. Watch your friend against trees and buildings far beyond the track as you catch up and pass.</p>
+  <div class="rgrid">
+    <div class="reye">
+      <div class="cap"><b>Over your shoulder.</b> You are in blue, facing the water tower all the way round. Your friend runs on the raised lane against the far skyline.</div>
+      <div class="fig" id="ret-reFig"><svg id="ret-reye" role="img" aria-label="3D view from just behind the inside runner, showing the friend on the raised outer lane against distant landmarks"></svg></div>
+    </div>
+    <div class="rstrip">
+      <div class="cap"><b>The same view, flattened into a strip.</b> Your friend's path against the skyline. Left is the way you're both running.</div>
+      <div class="fig" id="ret-rsFig"><svg id="ret-rs" role="img" aria-label="Your friend seen against distant landmarks"></svg></div>
+    </div>
+    <div class="rctl">
+      <div class="bar2">
+        <button class="btn" id="ret-rplay" aria-label="Play">Play</button>
+        <input type="range" id="ret-rt" min="0" max="180" value="0" aria-label="Time">
+      </div>
+      <p class="status" id="ret-rstatus" aria-live="polite"></p>
+      <p class="sub" id="ret-rsub"></p>
+    </div>
+    <div class="rtop">
+      <div class="cap"><b>From above.</b> Both run anticlockwise. The landmarks are far off the edge of this picture, so only their direction counts.</div>
+      <div class="fig" id="ret-rtFig"><svg id="ret-rtop" role="img" aria-label="Running track from above with both runners"></svg></div>
+    </div>
+  </div>
+  <h2 class="t" style="margin-top:clamp(28px,4vw,48px)">Now swap the runners for planets</h2>
+  <p class="lede">Earth is you on the inside lane, Mars is your friend, and the far-off skyline is the stars. Mars's orbit is tilted a little, so like the raised lane it shows above the Sun's path, higher when we're close.</p>
+</div></section>
+
+
+<div class="band" style="padding-top:12px"><div class="wrap stage">
+  <div class="bar">
+    <button class="btn" id="ret-play" aria-label="Play">Play</button>
+    <input type="range" id="ret-t" min="0" max="100" value="0" aria-label="Date">
+    <span class="date" id="ret-dateOut"></span>
+  </div>
+  <div class="skyw">
+    <div class="cap"><b>What you see from Earth.</b> Mars's path through the stars of Leo, true to scale. East is left.</div>
+    <div class="fig" id="ret-skyFig"><svg id="ret-sky" role="img" aria-label="Strip of sky with Mars's path"></svg></div>
+    <p class="status" id="ret-status" aria-live="polite"></p>
+    <p class="sub" id="ret-sub"></p>
+  </div>
+  <div class="sidew">
+    <div class="cap"><b>Why Mars rides high or low.</b> Side view along the line from Earth to Mars. <span id="ret-stretch">Heights stretched</span> so you can see them.</div>
+    <div class="fig" id="ret-sideFig"><svg id="ret-side" role="img" aria-label="Side view: Mars's height above the plane of Earth's orbit"></svg></div>
+    <p id="ret-sideTxt"></p>
+  </div>
+  <div class="orbw">
+    <div class="cap"><b>What is really happening.</b> Seen from far above the Sun. Both planets go anticlockwise. Mars’s orbit is solid where it runs above ours, dashed where below.</div>
+    <div class="fig" id="ret-orbFig"><svg id="ret-orb" role="img" aria-label="Top-down view of Earth and Mars orbiting the Sun"></svg></div>
+  </div>
+  <div class="txt panel">
+    <h2>Why it happens</h2>
+    <ol class="steps">
+      <li><b>Inside lane, faster.</b> Earth circles the Sun in a year at about 30 km/s. Mars takes 687 days at about 24 km/s, on a bigger loop.</li>
+      <li><b>Our view swings.</b> The dashed line is where we look to see Mars. Its direction against the far-off stars is all we can see. The small angle by Earth measures it from the direction of the star Regulus, which never changes.</li>
+      <li><b>Up and down.</b> Mars’s orbit is tilted 1.85° to ours. All this season Mars is on the part above ours, so it sits north of the Sun’s path. Up close, the same height makes a bigger angle, so Mars climbs highest when we pass it.</li>
+      <li><b>Overtaking.</b> As Earth catches up and passes, that line swings back towards the west for a while, so Mars seems to reverse. The numbers match moments in both pictures.</li>
+    </ol>
+    <div class="big"><div><b id="ret-nBack">81 days</b><span>going backwards</span></div><div><b id="ret-nDeg">19.5°</b><span>how far it backs up</span></div><div><b id="ret-nDist">0 M km</b><span>Earth to Mars now</span></div></div>
+  </div>
+</div></div>
+</div>
+</div>
+
+<style is:global>
+.mx.mx-retrograde .stage{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);grid-template-areas:"bar bar" "orb sky" "orb side" "orb txt";gap:16px clamp(18px,3vw,36px);align-items:start}
+.mx.mx-retrograde .bar{grid-area:bar;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.mx.mx-retrograde .date{font:600 17px var(--ui);white-space:nowrap;font-variant-numeric:tabular-nums;min-width:7.2em;text-align:right}
+.mx.mx-retrograde .orbw{grid-area:orb}.mx.mx-retrograde .skyw{grid-area:sky}.mx.mx-retrograde .sidew{grid-area:side}.mx.mx-retrograde .txt{grid-area:txt}
+.mx.mx-retrograde #ret-sideFig{height:210px;background:var(--deep);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mx.mx-retrograde .sidew p{color:var(--mute);font-size:15px;margin:8px 0 0}
+.mx.mx-retrograde #ret-orbFig{aspect-ratio:1/1;width:100%;max-width:620px;margin:0 auto;background:var(--deep);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mx.mx-retrograde #ret-skyFig{height:250px;background:var(--deep);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mx.mx-retrograde .status{font:600 clamp(20px,2.6vw,26px)/1.2 var(--serif);margin:14px 0 4px;min-height:1.2em}
+.mx.mx-retrograde .status.back{color:var(--mars)}.mx.mx-retrograde .status.still{color:var(--cmp)}
+.mx.mx-retrograde .sub{color:var(--mute);margin:0 0 6px;min-height:4.7em}
+.mx.mx-retrograde ol.steps{margin:6px 0 0;padding-left:1.2em;color:var(--mute);font-size:15px}.mx.mx-retrograde ol.steps li{margin-bottom:6px}.mx.mx-retrograde ol.steps b{color:var(--ink);font-weight:500}
+.mx.mx-retrograde .runs h2.t{font:600 clamp(26px,3.4vw,36px)/1.1 var(--serif);letter-spacing:-.01em;margin:0 0 8px;text-wrap:balance}
+.mx.mx-retrograde .rgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"eye eye" "ctl ctl" "top strip";gap:12px clamp(18px,3vw,36px);align-items:start;margin-top:16px}
+.mx.mx-retrograde .reye{grid-area:eye}.mx.mx-retrograde #ret-reFig{height:340px;background:var(--deep);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mx.mx-retrograde .rstrip{grid-area:strip}.mx.mx-retrograde .rctl{grid-area:ctl}.mx.mx-retrograde .rtop{grid-area:top}
+.mx.mx-retrograde #ret-rsFig{height:230px;background:var(--deep);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mx.mx-retrograde #ret-rtFig{aspect-ratio:1/1;width:100%;max-width:480px;margin:0 auto;background:var(--deep);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mx.mx-retrograde .bar2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+@media(max-width:800px){.mx.mx-retrograde .rgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"eye" "ctl" "strip" "top"}.mx.mx-retrograde #ret-rsFig{height:180px}.mx.mx-retrograde #ret-reFig{height:260px}}
+@media(max-width:800px){.mx.mx-retrograde .stage{grid-template-columns:minmax(0,1fr);grid-template-areas:"sky" "side" "orb" "bar" "txt"}
+  .mx.mx-retrograde .bar{position:sticky;bottom:0;z-index:5;background:var(--bg);padding:6px 0;border-top:1px solid var(--line)}
+  .mx.mx-retrograde #ret-skyFig{height:190px}.mx.mx-retrograde #ret-sideFig{height:170px}}
+</style>
+
+<script>
+// @ts-nocheck
+import { D2R, EL, jdOf, wrap180, wrap360, elems, inPlane, pos, kepler, circle, lonlat, sub, MODELS, fitOffset, sep, stations, R2D } from '../../lib/mars-model.js';
+{
+const $ = id => document.getElementById('ret-' + id);
+const DAY = 864e5, day = s => Date.parse(s + 'T00:00:00Z');
+const T0 = day('2026-10-01'), T1 = day('2027-07-01'), N = Math.round((T1 - T0) / DAY) + 1, STEP = 30;
+const L0 = 150.39; // heliocentric longitude of Mars at opposition, 19 Feb 2027 (model)
+const AU = 149.6, REG = 149.83; // Regulus's ecliptic longitude
+// bright stars in Cancer and Leo: name, RA hours, Dec degrees, magnitude
+const STARS = [['Pollux',7.755,28.03,1.1],['Castor',7.577,31.89,1.6],['Procyon',7.655,5.22,0.4],['',8.745,18.15,3.9],['',8.975,11.86,4.2],['',8.667,20.0,3.7],['',8.72,21.47,4.7],
+['Regulus',10.140,11.97,1.4],['',10.333,19.84,2.1],['',10.278,23.42,3.4],['',9.764,23.77,3.0],['',9.879,26.0,3.9],['',10.122,16.76,3.5],['Denebola',11.818,14.57,2.1],['',11.235,20.52,2.6],['',11.237,15.43,3.3],['',10.547,9.31,3.9],['',11.399,10.53,4.0],['',11.352,6.03,4.0],['',11.845,1.76,3.6],['',9.239,2.31,3.9]];
+const LINES = [[12,7],[12,8],[8,9],[9,11],[11,10],[8,14],[14,13],[13,15],[15,7],[15,14],[3,4],[3,5]];
+const EPS = 23.4392911 * D2R;
+const starPos = STARS.map(([n, ra, dec, mag]) => {
+  const a = ra * 15 * D2R, d = dec * D2R;
+  const lat = Math.asin(Math.sin(d) * Math.cos(EPS) - Math.cos(d) * Math.sin(EPS) * Math.sin(a));
+  const lon = Math.atan2(Math.sin(a) * Math.cos(EPS) + Math.tan(d) * Math.sin(EPS), Math.cos(a));
+  return { n, lon: wrap360(lon * R2D), lat: lat * R2D, mag };
+});
+let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const FAINT = Array.from({ length: 260 }, () => ({ lon: 100 + rnd() * 90, lat: rnd() * 30 - 12, r: .4 + rnd() * .8, o: .2 + rnd() * .45 }));
+
+// precompute every day: Earth, Mars (heliocentric), Mars as seen from Earth
+const E = [], M = [], SKY = [];
+for (let i = 0; i < N; i++) { const jd = jdOf(T0 + i * DAY), e = kepler('earth', jd), m = kepler('mars', jd); E.push(e); M.push(m); SKY.push(MODELS.real.sky(jd)); }
+const ST = stations(T0, T1), tSt = ST.map(s => (s.t - T0) / DAY);
+const iOpp = Math.round((day('2027-02-19') - T0) / DAY);
+const lonR = SKY.map(p => p[0]); let lo = 1e9, hi = -1e9, blo = 1e9, bhi = -1e9;
+SKY.forEach(([l, b]) => { lo = Math.min(lo, l); hi = Math.max(hi, l); blo = Math.min(blo, b); bhi = Math.max(bhi, b); });
+lo -= 4; hi += 4; const bmid = (blo + bhi) / 2 + 2;
+$('nBack').textContent = Math.round(tSt[1] - tSt[0]) + ' days';
+$('nDeg').textContent = (wrap180(SKY[Math.round(tSt[0])][0] - SKY[Math.round(tSt[1])][0])).toFixed(1) + '°';
+$('t').max = N - 1;
+
+const fmt = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const fmtS = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+let I = 0, playing = false;
+
+// ---- sky strip ----
+let G = null;
+function skyStatic() {
+  const s = $('sky'), W = s.clientWidth, H = s.clientHeight; if (!W) return;
+  const px = W / (hi - lo), b0 = bmid - H / px / 2;
+  const X = l => (hi - l) * px, Y = b => H - (b - b0) * px;
+  G = { X, Y, W, H };
+  let h = `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mute)" stroke-opacity=".3" stroke-dasharray="2 6"/>`;
+  FAINT.forEach(f => { const x = X(f.lon), y = Y(f.lat); if (x > -2 && x < W + 2 && y > -2 && y < H + 2) h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${f.r}" fill="var(--star)" opacity="${f.o}"/>`; });
+  LINES.forEach(([a, b]) => { const p = starPos[a], q = starPos[b]; h += `<line x1="${X(p.lon)}" y1="${Y(p.lat)}" x2="${X(q.lon)}" y2="${Y(q.lat)}" stroke="var(--cmp)" stroke-opacity=".22"/>`; });
+  starPos.forEach(st => { const x = X(st.lon), y = Y(st.lat); if (x < -20 || x > W + 20) return; h += `<circle cx="${x}" cy="${y}" r="${Math.max(1.2, 4 - st.mag)}" fill="var(--star)"/>`; if (st.n && x > 30 && x < W - 60) h += `<text x="${x + 7}" y="${y + 14}" class="lbl" fill="var(--star)" fill-opacity=".85">${st.n}</text>`; });
+  h += `<text x="10" y="18" font-size="12" fill="var(--mute)">east</text><text x="${W - 10}" y="18" text-anchor="end" font-size="12" fill="var(--mute)">west</text>`;
+  const xr = X(REG);
+  [-20, -10, 10, 20].forEach(o => { const x = X(REG + o); if (x > 56 && x < W - 56) h += `<line x1="${x}" x2="${x}" y1="24" y2="32" stroke="var(--mute)"/><text x="${x}" y="18" text-anchor="middle" font-size="12" fill="var(--mute)">${Math.abs(o)}°</text>`; });
+  h += `<line x1="${xr}" x2="${xr}" y1="24" y2="${H - 30}" stroke="var(--cmp)" stroke-opacity=".18" stroke-dasharray="2 5"/>`;
+  const xl = X(150); if (xl > 60 && xl < W - 60) h += `<text x="${xl}" y="${H - 10}" text-anchor="middle" class="lbl" fill="var(--mute)" style="font-size:17px">Leo</text>`;
+  s.innerHTML = `<g>${h}</g><g id="ret-skyD"></g>`;
+  skyDyn();
+}
+function skyDyn() {
+  if (!G) return;
+  const { X, Y, W, H } = G;
+  let d = '', h = '';
+  for (let k = 0; k <= I; k++) d += (k ? 'L' : 'M') + X(SKY[k][0]).toFixed(1) + ' ' + Y(SKY[k][1]).toFixed(1);
+  let ghost = ''; SKY.forEach((p, k) => ghost += (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1));
+  h += `<path d="${ghost}" fill="none" stroke="var(--mars)" stroke-opacity=".14" stroke-width="2"/>`;
+  h += `<path d="${d}" fill="none" stroke="var(--mars)" stroke-width="2.4" stroke-linejoin="round"/>`;
+  for (let k = 0, n = 1; k <= I; k += STEP, n++) { const x = X(SKY[k][0]), y = Y(SKY[k][1]); h += `<circle cx="${x}" cy="${y}" r="3" fill="var(--ink)"/><text x="${x}" y="${y + 17}" text-anchor="middle" font-size="12" fill="var(--ink)">${n}</text>`; }
+  const x = X(SKY[I][0]), y = Y(SKY[I][1]);
+  h += `<circle cx="${x}" cy="${y}" r="13" fill="var(--mars)" opacity=".2"/><circle cx="${x}" cy="${y}" r="6" fill="var(--mars)" stroke="var(--deep)" stroke-width="2"/><text x="${x}" y="${y - 15}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--mars)">Mars</text>`;
+  $('skyD').innerHTML = h;
+}
+
+// ---- top view ----
+function orb() {
+  const s = $('orb'), W = s.clientWidth, H = s.clientHeight; if (!W) return;
+  const sc = Math.min(W, H) / 2 / 1.78, cx = W / 2, cy = H / 2 + Math.min(W, H) * .06, rot = (90 - L0) * D2R;
+  const P = v => { const c = Math.cos(rot), sn = Math.sin(rot), x = v[0] * c - v[1] * sn, y = v[0] * sn + v[1] * c; return [cx + x * sc, cy - y * sc]; };
+  let h = '', nodeLab = 0;
+  // full orbits
+  { const jd = jdOf(T0); let d = ''; for (let j = 0; j <= 160; j++) { const q = P(kepler('earth', jd + 365.26 * j / 160)); d += (j ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); } h += `<path d="${d}Z" fill="none" stroke="var(--line)" stroke-width="1.4"/>`;
+    const pts = []; for (let j = 0; j <= 240; j++) pts.push(kepler('mars', jd + 686.98 * j / 240));
+    let up = '', dn = '';
+    for (let j = 1; j < pts.length; j++) { const a = P(pts[j - 1]), b = P(pts[j]), seg = `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`; if (pts[j - 1][2] + pts[j][2] >= 0) up += seg; else dn += seg;
+      if (Math.sign(pts[j - 1][2]) !== Math.sign(pts[j][2])) { const [nx, ny] = b; h += `<path d="M${nx} ${ny - 6}l6 6l-6 6l-6 -6z" fill="var(--deep)" stroke="var(--mute)" stroke-width="1.5"/>`; if (!nodeLab) { nodeLab = 1; h += `<text x="${nx + (nx < cx ? 10 : -10)}" y="${ny + 24}" text-anchor="${nx < cx ? 'start' : 'end'}" font-size="11" fill="var(--mute)">crosses our plane</text>`; } } }
+    h += `<path d="${up}" fill="none" stroke="var(--mars)" stroke-opacity=".45" stroke-width="1.6"/><path d="${dn}" fill="none" stroke="var(--line)" stroke-width="1.6" stroke-dasharray="4 5"/>`; }
+  // trails so far
+  const trail = (A, c) => { let d = ''; for (let k = 0; k <= I; k++) { const q = P(A[k]); d += (k ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); } return `<path d="${d}" fill="none" stroke="${c}" stroke-width="2.6" stroke-opacity=".55" stroke-linecap="round"/>`; };
+  h += trail(E, 'var(--earth)') + trail(M, 'var(--mars)');
+  // numbered moments: old sight lines joining Earth and Mars
+  for (let k = 0, n = 1; k <= I; k += STEP, n++) {
+    const [ex, ey] = P(E[k]), [mx, my] = P(M[k]), dx = mx - ex, dy = my - ey, L = Math.hypot(dx, dy);
+    h += `<line x1="${ex}" y1="${ey}" x2="${mx}" y2="${my}" stroke="var(--cmp)" stroke-opacity=".28"/>`;
+    h += `<circle cx="${ex}" cy="${ey}" r="2.6" fill="var(--earth)"/><circle cx="${mx}" cy="${my}" r="2.6" fill="var(--mars)"/>`;
+    const [sx, sy] = P([0, 0]), ox = (ex - sx), oy = (ey - sy), oL = Math.hypot(ox, oy);
+    h += `<text x="${ex - ox / oL * 13}" y="${ey - oy / oL * 13 + 4}" text-anchor="middle" font-size="11" fill="var(--earth)">${n}</text>`;
+    h += `<text x="${mx + dx / L * 13}" y="${my + dy / L * 13 + 4}" text-anchor="middle" font-size="11" fill="var(--mars)">${n}</text>`;
+  }
+  // the Sun
+  const [sx, sy] = P([0, 0]);
+  h += `<circle cx="${sx}" cy="${sy}" r="16" fill="var(--sun)" opacity=".18"/><circle cx="${sx}" cy="${sy}" r="9" fill="var(--sun)"/><text x="${sx + 13}" y="${sy + 18}" font-size="13" fill="var(--sun)">Sun</text>`;
+  // current sight line, extended to the edge
+  const [ex, ey] = P(E[I]), [mx, my] = P(M[I]), dx = mx - ex, dy = my - ey, L = Math.hypot(dx, dy) || 1;
+  const far = Math.max(W, H) * 1.6, lx = ex + dx / L * far, ly = ey + dy / L * far;
+  h += `<line x1="${ex}" y1="${ey}" x2="${lx}" y2="${ly}" stroke="var(--ink)" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+  { const rad = a => (a + 90 - L0) * D2R, fr = rad(REG), fs = Math.atan2(-dy, dx), diff = wrap180(SKY[I][0] - REG), ra = 46, rl = Math.min(W, H) * .2;
+    h += `<line x1="${ex}" y1="${ey}" x2="${ex + Math.cos(fr) * rl}" y2="${ey - Math.sin(fr) * rl}" stroke="var(--cmp)" stroke-width="1.8"/>`;
+    h += `<text x="${ex + Math.cos(fr) * (rl + 12)}" y="${ey - Math.sin(fr) * (rl + 12)}" text-anchor="middle" font-size="11" fill="var(--cmp)">Regulus</text>`;
+    h += `<path d="M${ex + ra * Math.cos(fr)} ${ey - ra * Math.sin(fr)}A${ra} ${ra} 0 0 ${diff >= 0 ? 0 : 1} ${ex + ra * Math.cos(fs)} ${ey - ra * Math.sin(fs)}" fill="none" stroke="var(--cmp)" stroke-width="2.5"/>`;
+    const fm = (fr + fs) / 2, side = Math.cos(fm) < Math.cos(fr) ? -1 : 1, lx2 = ex + (ra + 8) * Math.cos(fm) + side * 6, ly2 = ey - (ra + 8) * Math.sin(fm);
+    h += `<text x="${lx2}" y="${ly2}" text-anchor="${side < 0 ? 'end' : 'start'}" font-size="13" font-weight="600" fill="var(--cmp)">${Math.abs(diff).toFixed(1)}° ${diff >= 0 ? 'east' : 'west'}</text>`; }
+  h += `<circle cx="${ex}" cy="${ey}" r="7" fill="var(--earth)" stroke="var(--deep)" stroke-width="2"/><circle cx="${mx}" cy="${my}" r="6.5" fill="var(--mars)" stroke="var(--deep)" stroke-width="2"/>`;
+  const lab = (x, y, t, c, ax) => `<text x="${x + ax}" y="${y + 5}" font-size="14" font-weight="600" fill="${c}" text-anchor="${ax < 0 ? 'end' : 'start'}">${t}</text>`;
+  const side = (x, y) => (x > cx ? 12 : -12);
+  h += lab(ex, ey + 14, 'Earth', 'var(--earth)', side(ex)) + lab(mx, my - 14, 'Mars', 'var(--mars)', side(mx));
+  h += `<text x="${W / 2}" y="20" text-anchor="middle" font-size="12" fill="var(--mute)">towards Leo and the strip of sky</text>`;
+  s.innerHTML = h;
+}
+
+// ---- side view ----
+function side() {
+  const s = $('side'), W = s.clientWidth, H = s.clientHeight; if (!W) return;
+  const x0 = 34, sx = (W - x0 - 56) / 1.8, vz = Math.min(10 * sx, (H - 62) / 0.055), k = Math.round(vz / sx), base = H - 36;
+  $('stretch').textContent = `Heights stretched ${k} times`;
+  const e = E[I], m = M[I], d = Math.hypot(m[0] - e[0], m[1] - e[1]), z = m[2] - e[2], lat = Math.atan2(z, d) * R2D;
+  const mx = x0 + d * sx, my = base - z * vz;
+  let h = `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--mute)" stroke-opacity=".5" stroke-dasharray="2 6"/>`;
+  h += `<text x="${W - 8}" y="${base + 20}" text-anchor="end" class="lbl" fill="var(--mute)">plane of Earth’s orbit</text>`;
+  h += `<line x1="${mx}" y1="${my}" x2="${mx}" y2="${base}" stroke="var(--mars)" stroke-opacity=".6" stroke-dasharray="3 4"/>`;
+  h += `<line x1="${x0}" y1="${base}" x2="${mx}" y2="${my}" stroke="var(--ink)" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+  const ra = Math.min(56, (mx - x0) * .45), fa = Math.atan2(base - my, mx - x0);
+  h += `<path d="M${x0 + ra} ${base}A${ra} ${ra} 0 0 0 ${x0 + ra * Math.cos(fa)} ${base - ra * Math.sin(fa)}" fill="none" stroke="var(--cmp)" stroke-width="2.5"/>`;
+  h += `<text x="${x0 + ra + 6}" y="${base - ra * Math.sin(fa / 2) - 2}" font-size="13" font-weight="600" fill="var(--cmp)">${lat.toFixed(1)}° up</text>`;
+  h += `<circle cx="${x0}" cy="${base}" r="7" fill="var(--earth)" stroke="var(--deep)" stroke-width="2"/><text x="${x0 - 6}" y="${base + 22}" font-size="13" fill="var(--earth)">Earth</text>`;
+  h += `<circle cx="${mx}" cy="${my}" r="6.5" fill="var(--mars)" stroke="var(--deep)" stroke-width="2"/><text x="${mx}" y="${my - 12}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--mars)">Mars</text>`;
+  const hz = Math.abs(z * AU).toFixed(1), right = mx < W - 120;
+  h += `<text x="${mx + (right ? 8 : -8)}" y="${(my + base) / 2 + 4}" text-anchor="${right ? 'start' : 'end'}" font-size="12" fill="var(--mars)">${hz} M km ${z >= 0 ? 'above' : 'below'}</text>`;
+  s.innerHTML = h;
+  $('sideTxt').textContent = `Mars is ${hz} million km ${z >= 0 ? 'above' : 'below'} the plane of our orbit and ${Math.round(d * AU)} million km away, so we see it ${Math.abs(lat).toFixed(1)}° ${z >= 0 ? 'north' : 'south'} of the Sun’s path. ${I < iOpp - 10 ? 'Mars is rising a little above our plane, and as we close in, the same height also makes a bigger angle, so it climbs in the sky.' : I > iOpp + 10 ? 'As we pull away, the angle shrinks again, and Mars is also sinking back towards our plane.' : 'We are closest now, so the height looks biggest.'}`;
+}
+
+// ---- words ----
+function words() {
+  const rate = wrap180(SKY[Math.min(N - 1, I + 1)][0] - SKY[Math.max(0, I - 1)][0]) / 2;
+  const st = $('status'), sub = $('sub');
+  const back = rate < 0;
+  st.className = back ? 'status back' : 'status'; st.textContent = back ? 'Retrograde stage' : 'Forward stage';
+  sub.textContent = back ? 'Earth is overtaking Mars on the inside lane, so Mars slides west against the stars, though it still moves forwards.' : 'Mars drifts east against the stars, the way it moves most of the time.';
+  const e = E[I], m = M[I]; $('nDist').textContent = Math.round(Math.hypot(m[0] - e[0], m[1] - e[1], m[2] - e[2]) * AU) + ' M km';
+  $('dateOut').textContent = fmt(T0 + I * DAY);
+  $('t').value = I; $('t').style.setProperty('--p', (I / (N - 1) * 100) + '%');
+}
+function draw() { skyDyn(); orb(); side(); words(); }
+$('t').addEventListener('input', e => { I = +e.target.value; draw(); });
+let last = 0, acc = 0;
+function tick(ts) { if (!playing) return; const dt = last ? (ts - last) / 1000 : 0; last = ts; acc += dt * 18; if (acc >= 1) { I = Math.min(N - 1, I + Math.floor(acc)); acc %= 1; draw(); } if (I >= N - 1) { setPlay(false); return; } requestAnimationFrame(tick); }
+function setPlay(on) { playing = on; $('play').textContent = on ? 'Pause' : 'Play'; $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); if (on) { if (I >= N - 1) I = 0; last = 0; acc = 0; requestAnimationFrame(tick); } }
+$('play').addEventListener('click', () => setPlay(!playing));
+// ---- two runners: circles with the Earth–Mars size and speed ratios, outer lane raised ----
+const RR1 = 1, RR2 = 1.524, RK = 365.26 / 686.98, RH = 0.2, REYE = 0.08, RN = 181, RT = k => -0.45 + 0.9 * k / (RN - 1);
+const rAt = t => { const a = 2 * Math.PI * t, b = 2 * Math.PI * t * RK, you = [RR1 * Math.cos(a), RR1 * Math.sin(a)], fr = [RR2 * Math.cos(b), RR2 * Math.sin(b)], dx = fr[0] - you[0], dy = fr[1] - you[1], d = Math.hypot(dx, dy); return { you, fr, dir: Math.atan2(dy, dx) * R2D, el: Math.atan((RH - REYE) / d) * R2D, d }; };
+const RS = Array.from({ length: RN }, (_, k) => rAt(RT(k)));
+const RST = []; for (let k = 1; k < RN - 1; k++) { const a = RS[k].dir - RS[k - 1].dir, b = RS[k + 1].dir - RS[k].dir; if (Math.sign(a) !== Math.sign(b)) RST.push(k); }
+const LAND = [[46, 'barn'], [29, 'trees'], [13, 'oak'], [0, 'water tower'], [-15, 'flag'], [-31, 'pines'], [-47, 'house']];
+let RI = 0, rplaying = false, RG = null;
+function landIcon(kind, x, y) {
+  const c = 'var(--mute)';
+  if (kind === 'water tower') return `<path d="M${x - 7} ${y}l3 -22M${x + 7} ${y}l-3 -22" stroke="${c}" stroke-width="2"/><rect x="${x - 10}" y="${y - 34}" width="20" height="13" rx="5" fill="${c}"/>`;
+  if (kind === 'barn') return `<path d="M${x - 13} ${y}v-14l13 -9l13 9v14z" fill="${c}"/>`;
+  if (kind === 'house') return `<path d="M${x - 9} ${y}v-10l9 -8l9 8v10z" fill="${c}"/>`;
+  if (kind === 'flag') return `<path d="M${x} ${y}v-30" stroke="${c}" stroke-width="2"/><path d="M${x} ${y - 30}l12 4l-12 4z" fill="${c}"/>`;
+  if (kind === 'oak') return `<path d="M${x} ${y}v-10" stroke="${c}" stroke-width="3"/><circle cx="${x}" cy="${y - 18}" r="11" fill="${c}"/>`;
+  if (kind === 'pines') return [-8, 0, 8].map(o => `<path d="M${x + o - 6} ${y}l6 -${o ? 18 : 24}l6 ${o ? 18 : 24}z" fill="${c}"/>`).join('');
+  return [-9, 0, 9].map(o => `<circle cx="${x + o}" cy="${y - 9 - (o ? 0 : 4)}" r="${o ? 7 : 9}" fill="${c}"/>`).join('');
+}
+function rStrip() {
+  const s = $('rs'), W = s.clientWidth, H = s.clientHeight; if (!W) return;
+  const px = W / 112, hz = H - 34, X = d => W / 2 - d * px, Y = e => hz - e * px;
+  let h = `<rect x="0" y="${hz}" width="${W}" height="${H - hz}" fill="var(--panel)"/><line x1="0" x2="${W}" y1="${hz}" y2="${hz}" stroke="var(--line)"/>`;
+  LAND.forEach(([dd, k]) => { const x = X(dd); h += landIcon(k, x, hz); if (W > 480 || k === 'water tower') h += `<text x="${x}" y="${hz + 20}" text-anchor="middle" class="lbl" fill="var(--mute)">${k}</text>`; });
+  h += `<text x="10" y="18" font-size="12" fill="var(--mute)">← left</text><text x="${W - 10}" y="18" text-anchor="end" font-size="12" fill="var(--mute)">right →</text>`;
+  let d = ''; for (let k = 0; k <= RI; k++) d += (k ? 'L' : 'M') + X(RS[k].dir).toFixed(1) + ' ' + Y(RS[k].el).toFixed(1);
+  h += `<path d="${d}" fill="none" stroke="var(--mars)" stroke-width="2.4" stroke-linejoin="round"/>`;
+  for (let k = 0, n = 1; k <= RI; k += 20, n++) { const x = X(RS[k].dir), y = Y(RS[k].el); h += `<circle cx="${x}" cy="${y}" r="3" fill="var(--ink)"/><text x="${x}" y="${y - 9}" text-anchor="middle" font-size="12" fill="var(--ink)">${n}</text>`; }
+  const x = X(RS[RI].dir), y = Y(RS[RI].el);
+  h += `<circle cx="${x}" cy="${y}" r="13" fill="var(--mars)" opacity=".2"/><circle cx="${x}" cy="${y}" r="6" fill="var(--mars)" stroke="var(--deep)" stroke-width="2"/><text x="${x}" y="${y + 22}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--mars)">friend</text>`;
+  s.innerHTML = h;
+}
+function rTop() {
+  const s = $('rtop'), W = s.clientWidth, H = s.clientHeight; if (!W) return;
+  const sc = Math.min(W, H) / 2 / 1.95, cx = W / 2, cy = H / 2 + Math.min(W, H) * .05;
+  const P = v => [cx - v[1] * sc, cy - v[0] * sc];      // turned so the passing point is straight up
+  let h = `<circle cx="${cx}" cy="${cy}" r="${(RR1 + RR2) / 2 * sc}" fill="none" stroke="var(--panel)" stroke-width="${(RR2 - RR1) * sc + 22}"/>`;
+  h += `<circle cx="${cx + 4}" cy="${cy + 5}" r="${RR2 * sc}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="14"/>`;
+  h += `<circle cx="${cx}" cy="${cy}" r="${RR1 * sc}" fill="none" stroke="var(--line)" stroke-width="14"/><circle cx="${cx}" cy="${cy}" r="${RR2 * sc}" fill="none" stroke="#33497f" stroke-width="14"/>`;
+  h += `<text x="${cx}" y="${cy + (RR1 + RR2) / 2 * sc + 4}" text-anchor="middle" font-size="12" fill="var(--mute)">raised outer lane ↑</text>`;
+  const r = RS[RI], tr = (k, w) => { let d = ''; for (let j = 0; j <= RI; j++) { const q = P(RS[j][w]); d += (j ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); } return d; };
+  h += `<path d="${tr(0, 'you')}" fill="none" stroke="var(--earth)" stroke-opacity=".6" stroke-width="2.5"/><path d="${tr(0, 'fr')}" fill="none" stroke="var(--mars)" stroke-opacity=".6" stroke-width="2.5"/>`;
+  for (let k = 0, n = 1; k <= RI; k += 20, n++) { const [a, b] = P(RS[k].you), [c, d] = P(RS[k].fr); h += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="var(--cmp)" stroke-opacity=".3"/><circle cx="${a}" cy="${b}" r="2.5" fill="var(--earth)"/><circle cx="${c}" cy="${d}" r="2.5" fill="var(--mars)"/><text x="${c + (c - a) / Math.hypot(c - a, d - b) * 12}" y="${d + (d - b) / Math.hypot(c - a, d - b) * 12 + 4}" text-anchor="middle" font-size="11" fill="var(--mars)">${n}</text>`; }
+  const [ux, uy] = P(r.you), [fx, fy] = P(r.fr), dx = fx - ux, dy = fy - uy, L = Math.hypot(dx, dy) || 1, far = Math.max(W, H) * 2;
+  h += `<line x1="${ux}" y1="${uy}" x2="${ux + dx / L * far}" y2="${uy + dy / L * far}" stroke="var(--ink)" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+  // the fixed direction of the water tower, and the angle to your friend
+  const fr0 = Math.PI / 2, fs = Math.atan2(-dy, dx), ra = 40, diff = r.dir;
+  h += `<line x1="${ux}" y1="${uy}" x2="${ux}" y2="${uy - Math.min(W, H) * .2}" stroke="var(--cmp)" stroke-width="1.8"/><text x="${ux}" y="${uy - Math.min(W, H) * .2 - 8}" text-anchor="middle" font-size="11" fill="var(--cmp)">water tower</text>`;
+  h += `<path d="M${ux} ${uy - ra}A${ra} ${ra} 0 0 ${diff >= 0 ? 0 : 1} ${ux + ra * Math.cos(fs)} ${uy - ra * Math.sin(fs)}" fill="none" stroke="var(--cmp)" stroke-width="2.5"/>`;
+  const fm = (fr0 + fs) / 2, lft = diff >= 0;
+  h += `<text x="${ux + (ra + 8) * Math.cos(fm) + (lft ? -6 : 6)}" y="${uy - (ra + 8) * Math.sin(fm)}" text-anchor="${lft ? 'end' : 'start'}" font-size="13" font-weight="600" fill="var(--cmp)">${Math.abs(diff).toFixed(0)}° ${lft ? 'left' : 'right'}</text>`;
+  h += `<circle cx="${ux}" cy="${uy}" r="7" fill="var(--earth)" stroke="var(--deep)" stroke-width="2"/><circle cx="${fx}" cy="${fy}" r="7" fill="var(--mars)" stroke="var(--deep)" stroke-width="2"/>`;
+  h += `<text x="${ux + (ux > cx ? 12 : -12)}" y="${uy + 18}" text-anchor="${ux > cx ? 'start' : 'end'}" font-size="13" font-weight="600" fill="var(--earth)">you</text><text x="${fx + (fx > cx ? 12 : -12)}" y="${fy - 10}" text-anchor="${fx > cx ? 'start' : 'end'}" font-size="13" font-weight="600" fill="var(--mars)">friend</text>`;
+  s.innerHTML = h;
+}
+function rWords() {
+  const k = RI, rate = RS[Math.min(RN - 1, k + 1)].dir - RS[Math.max(0, k - 1)].dir;
+  const st = $('rstatus'), sub = $('rsub');
+  const back = rate < 0;
+  st.className = back ? 'status back' : 'status'; st.textContent = back ? 'Retrograde stage' : 'Forward stage';
+  sub.textContent = back ? 'You are overtaking on the inside, so your friend slides right against the trees, though still running forwards.' : 'Your friend moves left against the trees, the way you are both running.';
+  $('rt').value = k; $('rt').style.setProperty('--p', (k / (RN - 1) * 100) + '%');
+}
+// ---- over the shoulder: perspective view from just behind you, always facing the water tower ----
+function rEye() {
+  const s = $('reye'), W = s.clientWidth, H = s.clientHeight; if (!W) return;
+  const r = RS[RI], F = (W / 2) / Math.tan(52 * D2R), hy = H * .42, cx = W / 2;
+  const cam = [r.you[0] - 0.32, r.you[1] - 0.07, REYE];          // behind you (away from the tower) and a little to your right, at shoulder height
+  const pr = (x, y, z) => { const zc = x - cam[0], xc = -(y - cam[1]), yc = z - cam[2]; return zc < 0.04 ? null : [cx + F * xc / zc, hy - F * yc / zc, zc]; };
+  let h = `<rect x="0" y="${hy}" width="${W}" height="${H - hy}" fill="#0d2147"/><rect x="0" y="0" width="${W}" height="${hy}" fill="var(--deep)"/>`;
+  // skyline at the horizon: far enough away that only direction matters
+  LAND.forEach(([dd, k]) => { const x = cx - F * Math.tan(dd * D2R); if (x > -30 && x < W + 30) { h += landIcon(k, x, hy); if (k === 'water tower' || W > 560) h += `<text x="${x}" y="${hy - 42}" text-anchor="middle" class="lbl" fill="var(--mute)">${k}</text>`; } });
+  h += `<line x1="0" x2="${W}" y1="${hy}" y2="${hy}" stroke="var(--line)"/>`;
+  // track as quads, drawn far to near
+  const Q = [], N2 = 200, w = 0.07;
+  const ring = (R, z, fill, wall) => {
+    for (let j = 0; j < N2; j++) {
+      const a0 = 2 * Math.PI * j / N2, a1 = 2 * Math.PI * (j + 1) / N2, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      const pts = [[(R - w) * c0, (R - w) * s0, z], [(R + w) * c0, (R + w) * s0, z], [(R + w) * c1, (R + w) * s1, z], [(R - w) * c1, (R - w) * s1, z]].map(p => pr(...p));
+      if (pts.every(Boolean)) Q.push({ d: pts.reduce((m, p) => m + p[2], 0) / 4, f: fill, p: pts });
+      if (wall) { const wp = [[(R - w) * c0, (R - w) * s0, 0], [(R - w) * c0, (R - w) * s0, z], [(R - w) * c1, (R - w) * s1, z], [(R - w) * c1, (R - w) * s1, 0]].map(p => pr(...p)); if (wp.every(Boolean)) Q.push({ d: wp.reduce((m, p) => m + p[2], 0) / 4 + 0.001, f: '#1a2c5c', p: wp }); }
+    }
+  };
+  ring(RR1, 0, '#26396b', false); ring(RR2, RH, '#3a5494', true);
+  // runners as simple figures, sized by distance
+  const fig = (pos, z, col, back, lab) => { const p = pr(pos[0], pos[1], z), t = pr(pos[0], pos[1], z + 0.16); if (!p || !t) return; Q.push({ d: p[2] - 0.002, run: true, col, back, lab, p, t }); };
+  fig(r.fr, RH, 'var(--mars)', false, 'friend'); fig(r.you, 0, 'var(--earth)', true, '');
+  Q.sort((a, b) => b.d - a.d).forEach(q => {
+    if (!q.run) { h += `<path d="M${q.p.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')}Z" fill="${q.f}" stroke="${q.f}" stroke-width=".6"/>`; return; }
+    const [x, y] = q.p, ht = y - q.t[1], hw = ht * .2;
+    if (!q.back) h += `<circle cx="${x}" cy="${y - ht * .5}" r="${Math.max(12, ht * .75)}" fill="var(--mars)" opacity=".18"/>`;
+    h += `<ellipse cx="${x}" cy="${y}" rx="${hw * 1.4}" ry="${hw * .35}" fill="#000" opacity=".35"/>`;
+    h += `<path d="M${x - hw * .6} ${y}L${x - hw * .3} ${y - ht * .45}M${x + hw * .6} ${y}L${x + hw * .3} ${y - ht * .45}" stroke="${q.col}" stroke-width="${Math.max(1.5, hw * .45)}" stroke-linecap="round"/>`;
+    h += `<rect x="${x - hw * .55}" y="${y - ht * .82}" width="${hw * 1.1}" height="${ht * .42}" rx="${hw * .4}" fill="${q.col}"/><circle cx="${x}" cy="${y - ht * .9}" r="${hw * .45}" fill="${q.back ? '#1d3f73' : q.col}" stroke="${q.col}" stroke-width="${Math.max(1, hw * .12)}"/>`;
+    if (q.lab) h += `<text x="${x}" y="${y - ht - 8}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--mars)">${q.lab}</text>`;
+  });
+  // where your friend lines up on the skyline
+  const fp = pr(r.fr[0], r.fr[1], RH + 0.035);
+  if (fp) h += `<line x1="${fp[0]}" y1="${fp[1]}" x2="${fp[0]}" y2="${hy}" stroke="var(--cmp)" stroke-opacity=".6" stroke-dasharray="2 4"/>`;
+  { const back = (RS[Math.min(RN - 1, RI + 1)].dir - RS[Math.max(0, RI - 1)].dir) < 0, t = back ? 'Retrograde stage' : 'Forward stage', bw = t.length * 8.4 + 20;
+    h += `<rect x="${W - bw - 10}" y="${H - 40}" width="${bw}" height="30" rx="15" fill="${back ? 'var(--mars)' : 'var(--panel)'}" stroke="${back ? 'var(--mars)' : 'var(--line)'}"/><text x="${W - bw / 2 - 10}" y="${H - 20}" text-anchor="middle" font-size="14" font-weight="600" fill="${back ? '#1a0904' : 'var(--ink)'}" style="stroke:none">${t}</text>`; }
+  h += `<text x="12" y="22" font-size="13" fill="var(--cmp)" font-weight="600">friend: ${Math.abs(r.dir).toFixed(0)}° ${r.dir >= 0 ? 'left' : 'right'} of the water tower</text>`;
+  s.innerHTML = h;
+}
+function rDraw() { rEye(); rStrip(); rTop(); rWords(); }
+$('rt').addEventListener('input', e => { RI = +e.target.value; rDraw(); });
+let rlast = 0, racc = 0;
+function rtick(ts) { if (!rplaying) return; const dt = rlast ? (ts - rlast) / 1000 : 0; rlast = ts; racc += dt * 14; if (racc >= 1) { RI = Math.min(RN - 1, RI + Math.floor(racc)); racc %= 1; rDraw(); } if (RI >= RN - 1) { rPlay(false); return; } requestAnimationFrame(rtick); }
+function rPlay(on) { rplaying = on; $('rplay').textContent = on ? 'Pause' : 'Play'; $('rplay').setAttribute('aria-label', on ? 'Pause' : 'Play'); if (on) { if (RI >= RN - 1) RI = 0; rlast = 0; racc = 0; requestAnimationFrame(rtick); } }
+$('rplay').addEventListener('click', () => rPlay(!rplaying));
+const rro = new ResizeObserver(() => { rEye(); rStrip(); rTop(); }); rro.observe($('reFig')); rro.observe($('rsFig')); rro.observe($('rtFig'));
+rWords();
+
+const ro = new ResizeObserver(() => { skyStatic(); orb(); side(); }); ro.observe($('skyFig')); ro.observe($('orbFig')); ro.observe($('sideFig'));
+I = 0; words();
+}
+</script>
