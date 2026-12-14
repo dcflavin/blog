@@ -153,12 +153,15 @@ function skyStatic() {
   starPos.forEach(st => { const x = X(st.lon), y = Y(st.lat); if (x < -20 || x > W + 20) return; h += `<circle cx="${x}" cy="${y}" r="${Math.max(1.2, 4 - st.mag)}" fill="var(--star)"/>`; if (st.n && x > 30 && x < W - 60) h += `<text x="${x + 7}" y="${y + 14}" class="lbl" fill="var(--star)" fill-opacity=".85">${st.n}</text>`; });
   h += `<text x="10" y="18" font-size="12" fill="var(--mute)">east</text><text x="${W - 10}" y="18" text-anchor="end" font-size="12" fill="var(--mute)">west</text>`;
   const xr = X(REG);
-  [-20, -10, 10, 20].forEach(o => { const x = X(REG + o); if (x > 56 && x < W - 56) h += `<line x1="${x}" x2="${x}" y1="24" y2="32" stroke="var(--mute)"/><text x="${x}" y="18" text-anchor="middle" font-size="12" fill="var(--mute)">${Math.abs(o)}°</text>`; });
+  [-20, -10, 10, 20].forEach(o => { const x = X(REG + o); if (x > 72 && x < W - 72) h += `<line x1="${x}" x2="${x}" y1="24" y2="32" stroke="var(--mute)"/><text x="${x}" y="18" text-anchor="middle" font-size="12" fill="var(--mute)">${Math.abs(o)}°</text>`; });
   h += `<line x1="${xr}" x2="${xr}" y1="24" y2="${H - 30}" stroke="var(--cmp)" stroke-opacity=".18" stroke-dasharray="2 5"/>`;
   const xl = X(150); if (xl > 60 && xl < W - 60) h += `<text x="${xl}" y="${H - 10}" text-anchor="middle" class="lbl" fill="var(--mute)" style="font-size:17px">Leo</text>`;
   s.innerHTML = `<g>${h}</g><g id="ret-skyD"></g>`;
   skyDyn();
 }
+// put a step number at the first of several spots that is clear of numbers already placed
+// (placed holds numbers already drawn; dots holds every step's dot, which a number must not cover)
+const placeNum = (placed, x, y, spots, dots = []) => { for (const [dx, dy] of spots) { const p = [x + dx, y + dy]; if (placed.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 15) && dots.every(q => Math.hypot(q[0] - p[0], q[1] - p[1] + 4) > 9)) { placed.push(p); return p; } } const p = [x + spots[0][0], y + spots[0][1]]; placed.push(p); return p; };
 function skyDyn() {
   if (!G) return;
   const { X, Y, W, H } = G;
@@ -167,7 +170,8 @@ function skyDyn() {
   let ghost = ''; SKY.forEach((p, k) => ghost += (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1));
   h += `<path d="${ghost}" fill="none" stroke="var(--mars)" stroke-opacity=".14" stroke-width="2"/>`;
   h += `<path d="${d}" fill="none" stroke="var(--mars)" stroke-width="2.4" stroke-linejoin="round"/>`;
-  for (let k = 0, n = 1; k <= I; k += STEP, n++) { const x = X(SKY[k][0]), y = Y(SKY[k][1]); h += `<circle cx="${x}" cy="${y}" r="3" fill="var(--ink)"/><text x="${x}" y="${y + 17}" text-anchor="middle" font-size="12" fill="var(--ink)">${n}</text>`; }
+  const nums = [], dots = []; for (let k = 0; k <= I; k += STEP) dots.push([X(SKY[k][0]), Y(SKY[k][1])]);
+  for (let k = 0, n = 1; k <= I; k += STEP, n++) { const x = X(SKY[k][0]), y = Y(SKY[k][1]), [tx, ty] = placeNum(nums, x, y, [[0, 17], [12, 5], [-12, 5], [0, -9]], dots); h += `<circle cx="${x}" cy="${y}" r="3" fill="var(--ink)"/><text x="${tx}" y="${ty}" text-anchor="middle" font-size="12" fill="var(--ink)">${n}</text>`; }
   const x = X(SKY[I][0]), y = Y(SKY[I][1]);
   h += `<circle cx="${x}" cy="${y}" r="13" fill="var(--mars)" opacity=".2"/><circle cx="${x}" cy="${y}" r="6" fill="var(--mars)" stroke="var(--deep)" stroke-width="2"/><text x="${x}" y="${y - 15}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--mars)">Mars</text>`;
   $('skyD').innerHTML = h;
@@ -184,7 +188,7 @@ function orb() {
     const pts = []; for (let j = 0; j <= 240; j++) pts.push(kepler('mars', jd + 686.98 * j / 240));
     let up = '', dn = '';
     for (let j = 1; j < pts.length; j++) { const a = P(pts[j - 1]), b = P(pts[j]), seg = `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`; if (pts[j - 1][2] + pts[j][2] >= 0) up += seg; else dn += seg;
-      if (Math.sign(pts[j - 1][2]) !== Math.sign(pts[j][2])) { const [nx, ny] = b; h += `<path d="M${nx} ${ny - 6}l6 6l-6 6l-6 -6z" fill="var(--deep)" stroke="var(--mute)" stroke-width="1.5"/>`; if (!nodeLab) { nodeLab = 1; h += `<text x="${nx + (nx < cx ? 10 : -10)}" y="${ny + 24}" text-anchor="${nx < cx ? 'start' : 'end'}" font-size="11" fill="var(--mute)">crosses our plane</text>`; } } }
+      if (Math.sign(pts[j - 1][2]) !== Math.sign(pts[j][2])) { const [nx, ny] = b; h += `<path d="M${nx} ${ny - 6}l6 6l-6 6l-6 -6z" fill="var(--deep)" stroke="var(--mute)" stroke-width="1.5"/>`; if (!nodeLab) { nodeLab = 1; const [qx, qy] = P(E[I]); if (Math.hypot(qx - nx, qy - ny - 24) > 90) h += `<text x="${nx + (nx < cx ? 10 : -10)}" y="${ny + (W < 440 ? -12 : 24)}" text-anchor="${nx < cx ? 'start' : 'end'}" font-size="11" fill="var(--mute)">crosses our plane</text>`; } } }
     h += `<path d="${up}" fill="none" stroke="var(--mars)" stroke-opacity=".45" stroke-width="1.6"/><path d="${dn}" fill="none" stroke="var(--line)" stroke-width="1.6" stroke-dasharray="4 5"/>`; }
   // trails so far
   const trail = (A, c) => { let d = ''; for (let k = 0; k <= I; k++) { const q = P(A[k]); d += (k ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); } return `<path d="${d}" fill="none" stroke="${c}" stroke-width="2.6" stroke-opacity=".55" stroke-linecap="round"/>`; };
@@ -195,8 +199,11 @@ function orb() {
     h += `<line x1="${ex}" y1="${ey}" x2="${mx}" y2="${my}" stroke="var(--cmp)" stroke-opacity=".28"/>`;
     h += `<circle cx="${ex}" cy="${ey}" r="2.6" fill="var(--earth)"/><circle cx="${mx}" cy="${my}" r="2.6" fill="var(--mars)"/>`;
     const [sx, sy] = P([0, 0]), ox = (ex - sx), oy = (ey - sy), oL = Math.hypot(ox, oy);
-    h += `<text x="${ex - ox / oL * 13}" y="${ey - oy / oL * 13 + 4}" text-anchor="middle" font-size="11" fill="var(--earth)">${n}</text>`;
-    h += `<text x="${mx + dx / L * 13}" y="${my + dy / L * 13 + 4}" text-anchor="middle" font-size="11" fill="var(--mars)">${n}</text>`;
+    // leave out a number that would sit on the current position's own label
+    const [cex, cey] = P(E[I]), [cmx, cmy] = P(M[I]), nex = ex - ox / oL * 13, ney = ey - oy / oL * 13, nmx = mx + dx / L * 13, nmy = my + dy / L * 13;
+    const eSide = cex > cx ? 1 : -1;   // the current Earth label sits beside the dot, a little below
+    if (Math.hypot(nex - cex, ney - cey) > 36 && Math.hypot(nex - (cex + eSide * 34), ney - (cey + 14)) > 30) h += `<text x="${nex}" y="${ney + 4}" text-anchor="middle" font-size="11" fill="var(--earth)">${n}</text>`;
+    if (Math.hypot(nmx - cmx, nmy - cmy) > 36) h += `<text x="${nmx}" y="${nmy + 4}" text-anchor="middle" font-size="11" fill="var(--mars)">${n}</text>`;
   }
   // the Sun
   const [sx, sy] = P([0, 0]);
@@ -205,17 +212,17 @@ function orb() {
   const [ex, ey] = P(E[I]), [mx, my] = P(M[I]), dx = mx - ex, dy = my - ey, L = Math.hypot(dx, dy) || 1;
   const far = Math.max(W, H) * 1.6, lx = ex + dx / L * far, ly = ey + dy / L * far;
   h += `<line x1="${ex}" y1="${ey}" x2="${lx}" y2="${ly}" stroke="var(--ink)" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="6 5"/>`;
-  { const rad = a => (a + 90 - L0) * D2R, fr = rad(REG), fs = Math.atan2(-dy, dx), diff = wrap180(SKY[I][0] - REG), ra = 46, rl = Math.min(W, H) * .2;
+  { const rad = a => (a + 90 - L0) * D2R, fr = rad(REG), fs = Math.atan2(-dy, dx), diff = wrap180(SKY[I][0] - REG), ra = 46, rl = Math.max(52, Math.min(Math.min(W, H) * .2, L * .62));   // the Regulus line stops short of Mars
     h += `<line x1="${ex}" y1="${ey}" x2="${ex + Math.cos(fr) * rl}" y2="${ey - Math.sin(fr) * rl}" stroke="var(--cmp)" stroke-width="1.8"/>`;
-    h += `<text x="${ex + Math.cos(fr) * (rl + 12)}" y="${ey - Math.sin(fr) * (rl + 12)}" text-anchor="middle" font-size="11" fill="var(--cmp)">Regulus</text>`;
+
     h += `<path d="M${ex + ra * Math.cos(fr)} ${ey - ra * Math.sin(fr)}A${ra} ${ra} 0 0 ${diff >= 0 ? 0 : 1} ${ex + ra * Math.cos(fs)} ${ey - ra * Math.sin(fs)}" fill="none" stroke="var(--cmp)" stroke-width="2.5"/>`;
     const fm = (fr + fs) / 2, side = Math.cos(fm) < Math.cos(fr) ? -1 : 1, lx2 = ex + (ra + 8) * Math.cos(fm) + side * 6, ly2 = ey - (ra + 8) * Math.sin(fm);
-    h += `<text x="${lx2}" y="${ly2}" text-anchor="${side < 0 ? 'end' : 'start'}" font-size="13" font-weight="600" fill="var(--cmp)">${Math.abs(diff).toFixed(1)}° ${diff >= 0 ? 'east' : 'west'}</text>`; }
+    h += `<text x="${lx2}" y="${ly2}" text-anchor="${side < 0 ? 'end' : 'start'}" font-size="13" font-weight="600" fill="var(--cmp)">${Math.abs(diff).toFixed(1)}° ${diff >= 0 ? 'east' : 'west'}${W < 440 ? '' : ' of Regulus'}</text>`; }
   h += `<circle cx="${ex}" cy="${ey}" r="7" fill="var(--earth)" stroke="var(--deep)" stroke-width="2"/><circle cx="${mx}" cy="${my}" r="6.5" fill="var(--mars)" stroke="var(--deep)" stroke-width="2"/>`;
   const lab = (x, y, t, c, ax) => `<text x="${x + ax}" y="${y + 5}" font-size="14" font-weight="600" fill="${c}" text-anchor="${ax < 0 ? 'end' : 'start'}">${t}</text>`;
   const side = (x, y) => (x > cx ? 12 : -12);
   h += lab(ex, ey + 14, 'Earth', 'var(--earth)', side(ex)) + lab(mx, my - 14, 'Mars', 'var(--mars)', side(mx));
-  h += `<text x="${W / 2}" y="20" text-anchor="middle" font-size="12" fill="var(--mute)">towards Leo and the strip of sky</text>`;
+  h += `<text x="10" y="${H - 12}" font-size="12" fill="var(--mute)">${W < 440 ? 'Leo is up ↑' : 'Up the page is towards Leo and the strip of sky ↑'}</text>`;
   s.innerHTML = h;
 }
 
@@ -283,9 +290,10 @@ function rStrip() {
   h += `<text x="10" y="18" font-size="12" fill="var(--mute)">← left</text><text x="${W - 10}" y="18" text-anchor="end" font-size="12" fill="var(--mute)">right →</text>`;
   let d = ''; for (let k = 0; k <= RI; k++) d += (k ? 'L' : 'M') + X(RS[k].dir).toFixed(1) + ' ' + Y(RS[k].el).toFixed(1);
   h += `<path d="${d}" fill="none" stroke="var(--mars)" stroke-width="2.4" stroke-linejoin="round"/>`;
-  for (let k = 0, n = 1; k <= RI; k += 20, n++) { const x = X(RS[k].dir), y = Y(RS[k].el); h += `<circle cx="${x}" cy="${y}" r="3" fill="var(--ink)"/><text x="${x}" y="${y - 9}" text-anchor="middle" font-size="12" fill="var(--ink)">${n}</text>`; }
+  const nums = [], dots = []; for (let k = 0; k <= RI; k += 20) dots.push([X(RS[k].dir), Y(RS[k].el)]);
+  for (let k = 0, n = 1; k <= RI; k += 20, n++) { const x = X(RS[k].dir), y = Y(RS[k].el); if (Math.hypot(x - X(RS[RI].dir), y - Y(RS[RI].el)) < 22) continue; const [tx, ty] = placeNum(nums, x, y, [[0, -9], [-12, 5], [12, 5], [0, 18]], dots); h += `<circle cx="${x}" cy="${y}" r="3" fill="var(--ink)"/><text x="${tx}" y="${ty}" text-anchor="middle" font-size="12" fill="var(--ink)">${n}</text>`; }
   const x = X(RS[RI].dir), y = Y(RS[RI].el);
-  h += `<circle cx="${x}" cy="${y}" r="13" fill="var(--mars)" opacity=".2"/><circle cx="${x}" cy="${y}" r="6" fill="var(--mars)" stroke="var(--deep)" stroke-width="2"/><text x="${x}" y="${y + 22}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--mars)">friend</text>`;
+  h += `<circle cx="${x}" cy="${y}" r="13" fill="var(--mars)" opacity=".2"/><circle cx="${x}" cy="${y}" r="6" fill="var(--mars)" stroke="var(--deep)" stroke-width="2"/><text x="${x}" y="${y - 18}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--mars)">friend</text>`;
   s.innerHTML = h;
 }
 function rTop() {
@@ -298,17 +306,18 @@ function rTop() {
   h += `<text x="${cx}" y="${cy + (RR1 + RR2) / 2 * sc + 4}" text-anchor="middle" font-size="12" fill="var(--mute)">raised outer lane ↑</text>`;
   const r = RS[RI], tr = (k, w) => { let d = ''; for (let j = 0; j <= RI; j++) { const q = P(RS[j][w]); d += (j ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); } return d; };
   h += `<path d="${tr(0, 'you')}" fill="none" stroke="var(--earth)" stroke-opacity=".6" stroke-width="2.5"/><path d="${tr(0, 'fr')}" fill="none" stroke="var(--mars)" stroke-opacity=".6" stroke-width="2.5"/>`;
-  for (let k = 0, n = 1; k <= RI; k += 20, n++) { const [a, b] = P(RS[k].you), [c, d] = P(RS[k].fr); h += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="var(--cmp)" stroke-opacity=".3"/><circle cx="${a}" cy="${b}" r="2.5" fill="var(--earth)"/><circle cx="${c}" cy="${d}" r="2.5" fill="var(--mars)"/><text x="${c + (c - a) / Math.hypot(c - a, d - b) * 12}" y="${d + (d - b) / Math.hypot(c - a, d - b) * 12 + 4}" text-anchor="middle" font-size="11" fill="var(--mars)">${n}</text>`; }
+  for (let k = 0, n = 1; k <= RI; k += 20, n++) { const [a, b] = P(RS[k].you), [c, d] = P(RS[k].fr), [cfx, cfy] = P(RS[RI].fr); if (Math.hypot(c - cfx, d - cfy) < 30) continue; h += `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="var(--cmp)" stroke-opacity=".3"/><circle cx="${a}" cy="${b}" r="2.5" fill="var(--earth)"/><circle cx="${c}" cy="${d}" r="2.5" fill="var(--mars)"/><text x="${c + (c - a) / Math.hypot(c - a, d - b) * 12}" y="${d + (d - b) / Math.hypot(c - a, d - b) * 12 + 4}" text-anchor="middle" font-size="11" fill="var(--mars)">${n}</text>`; }
   const [ux, uy] = P(r.you), [fx, fy] = P(r.fr), dx = fx - ux, dy = fy - uy, L = Math.hypot(dx, dy) || 1, far = Math.max(W, H) * 2;
   h += `<line x1="${ux}" y1="${uy}" x2="${ux + dx / L * far}" y2="${uy + dy / L * far}" stroke="var(--ink)" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="6 5"/>`;
   // the fixed direction of the water tower, and the angle to your friend
   const fr0 = Math.PI / 2, fs = Math.atan2(-dy, dx), ra = 40, diff = r.dir;
-  h += `<line x1="${ux}" y1="${uy}" x2="${ux}" y2="${uy - Math.min(W, H) * .2}" stroke="var(--cmp)" stroke-width="1.8"/><text x="${ux}" y="${uy - Math.min(W, H) * .2 - 8}" text-anchor="middle" font-size="11" fill="var(--cmp)">water tower</text>`;
+  h += `<line x1="${ux}" y1="${uy}" x2="${ux}" y2="${uy - Math.min(W, H) * .27}" stroke="var(--cmp)" stroke-width="1.8"/><text x="${ux + (diff >= 0 ? -8 : 8)}" y="${uy - Math.min(W, H) * .27 + 4}" text-anchor="${diff >= 0 ? 'end' : 'start'}" font-size="11" fill="var(--cmp)">water tower</text>`;
   h += `<path d="M${ux} ${uy - ra}A${ra} ${ra} 0 0 ${diff >= 0 ? 0 : 1} ${ux + ra * Math.cos(fs)} ${uy - ra * Math.sin(fs)}" fill="none" stroke="var(--cmp)" stroke-width="2.5"/>`;
   const fm = (fr0 + fs) / 2, lft = diff >= 0;
   h += `<text x="${ux + (ra + 8) * Math.cos(fm) + (lft ? -6 : 6)}" y="${uy - (ra + 8) * Math.sin(fm)}" text-anchor="${lft ? 'end' : 'start'}" font-size="13" font-weight="600" fill="var(--cmp)">${Math.abs(diff).toFixed(0)}° ${lft ? 'left' : 'right'}</text>`;
+  const fr2 = Math.abs(diff) < 20 ? lft : fx > cx;   // near the pass, keep the friend's name clear of the angle label
   h += `<circle cx="${ux}" cy="${uy}" r="7" fill="var(--earth)" stroke="var(--deep)" stroke-width="2"/><circle cx="${fx}" cy="${fy}" r="7" fill="var(--mars)" stroke="var(--deep)" stroke-width="2"/>`;
-  h += `<text x="${ux + (ux > cx ? 12 : -12)}" y="${uy + 18}" text-anchor="${ux > cx ? 'start' : 'end'}" font-size="13" font-weight="600" fill="var(--earth)">you</text><text x="${fx + (fx > cx ? 12 : -12)}" y="${fy - 10}" text-anchor="${fx > cx ? 'start' : 'end'}" font-size="13" font-weight="600" fill="var(--mars)">friend</text>`;
+  h += `<text x="${ux + (ux > cx ? 12 : -12)}" y="${uy + 18}" text-anchor="${ux > cx ? 'start' : 'end'}" font-size="13" font-weight="600" fill="var(--earth)">you</text><text x="${fx + (fr2 ? 12 : -12)}" y="${fy - 10}" text-anchor="${fr2 ? 'start' : 'end'}" font-size="13" font-weight="600" fill="var(--mars)">friend</text>`;
   s.innerHTML = h;
 }
 function rWords() {
@@ -323,34 +332,36 @@ function rWords() {
 function rEye() {
   const s = $('reye'), W = s.clientWidth, H = s.clientHeight; if (!W) return;
   const r = RS[RI], F = (W / 2) / Math.tan(52 * D2R), hy = H * .42, cx = W / 2;
-  const cam = [r.you[0] - 0.32, r.you[1] - 0.07, REYE];          // behind you (away from the tower) and a little to your right, at shoulder height
+  const cam = [r.you[0] - 0.5, r.you[1] - 0.1, REYE];          // behind you (away from the tower) and a little to your right, at shoulder height
   const pr = (x, y, z) => { const zc = x - cam[0], xc = -(y - cam[1]), yc = z - cam[2]; return zc < 0.04 ? null : [cx + F * xc / zc, hy - F * yc / zc, zc]; };
   let h = `<rect x="0" y="${hy}" width="${W}" height="${H - hy}" fill="#0d2147"/><rect x="0" y="0" width="${W}" height="${hy}" fill="var(--deep)"/>`;
   // skyline at the horizon: far enough away that only direction matters
-  LAND.forEach(([dd, k]) => { const x = cx - F * Math.tan(dd * D2R); if (x > -30 && x < W + 30) { h += landIcon(k, x, hy); if (k === 'water tower' || W > 560) h += `<text x="${x}" y="${hy - 42}" text-anchor="middle" class="lbl" fill="var(--mute)">${k}</text>`; } });
+  LAND.forEach(([dd, k]) => { const x = cx - F * Math.tan(dd * D2R); if (x > -30 && x < W + 30) { h += landIcon(k, x, hy); if (k === 'water tower' || W > 560) h += `<text x="${x}" y="${hy + 20}" text-anchor="middle" class="lbl" fill="var(--mute)" style="stroke:#0d2147">${k}</text>`; } });
   h += `<line x1="0" x2="${W}" y1="${hy}" y2="${hy}" stroke="var(--line)"/>`;
-  // track as quads, drawn far to near
-  const Q = [], N2 = 200, w = 0.07;
-  const ring = (R, z, fill, wall) => {
+  // track as thin outlines, drawn far to near, so the skyline and the ground show through
+  const Q = [], N2 = 200, w = 0.07, seg = (a, b, col, wd, op) => { if (a && b) Q.push({ d: (a[2] + b[2]) / 2, ln: [a, b], col, wd, op }); };
+  const ring = (R, z, col, posts) => {
     for (let j = 0; j < N2; j++) {
       const a0 = 2 * Math.PI * j / N2, a1 = 2 * Math.PI * (j + 1) / N2, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
       const pts = [[(R - w) * c0, (R - w) * s0, z], [(R + w) * c0, (R + w) * s0, z], [(R + w) * c1, (R + w) * s1, z], [(R - w) * c1, (R - w) * s1, z]].map(p => pr(...p));
-      if (pts.every(Boolean)) Q.push({ d: pts.reduce((m, p) => m + p[2], 0) / 4, f: fill, p: pts });
-      if (wall) { const wp = [[(R - w) * c0, (R - w) * s0, 0], [(R - w) * c0, (R - w) * s0, z], [(R - w) * c1, (R - w) * s1, z], [(R - w) * c1, (R - w) * s1, 0]].map(p => pr(...p)); if (wp.every(Boolean)) Q.push({ d: wp.reduce((m, p) => m + p[2], 0) / 4 + 0.001, f: '#1a2c5c', p: wp }); }
+      if (pts.every(Boolean)) Q.push({ d: pts.reduce((m, p) => m + p[2], 0) / 4 + 0.002, f: col, p: pts });
+      seg(pts[0], pts[3], col, 1.6, 1); seg(pts[1], pts[2], col, 1.6, 1);
+      if (posts && j % 8 === 0) seg(pr(R * c0, R * s0, 0), pr(R * c0, R * s0, z), col, 1.2, 0.55);
     }
   };
-  ring(RR1, 0, '#26396b', false); ring(RR2, RH, '#3a5494', true);
+  ring(RR1, 0, '#4d67a8', false); ring(RR2, RH, '#7f9ae0', true);
   // runners as simple figures, sized by distance
   const fig = (pos, z, col, back, lab) => { const p = pr(pos[0], pos[1], z), t = pr(pos[0], pos[1], z + 0.16); if (!p || !t) return; Q.push({ d: p[2] - 0.002, run: true, col, back, lab, p, t }); };
   fig(r.fr, RH, 'var(--mars)', false, 'friend'); fig(r.you, 0, 'var(--earth)', true, '');
   Q.sort((a, b) => b.d - a.d).forEach(q => {
-    if (!q.run) { h += `<path d="M${q.p.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')}Z" fill="${q.f}" stroke="${q.f}" stroke-width=".6"/>`; return; }
+    if (q.ln) { h += `<line x1="${q.ln[0][0].toFixed(1)}" y1="${q.ln[0][1].toFixed(1)}" x2="${q.ln[1][0].toFixed(1)}" y2="${q.ln[1][1].toFixed(1)}" stroke="${q.col}" stroke-width="${q.wd}" stroke-opacity="${q.op}" stroke-linecap="round"/>`; return; }
+    if (!q.run) { h += `<path d="M${q.p.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')}Z" fill="${q.f}" fill-opacity=".1"/>`; return; }
     const [x, y] = q.p, ht = y - q.t[1], hw = ht * .2;
-    if (!q.back) h += `<circle cx="${x}" cy="${y - ht * .5}" r="${Math.max(12, ht * .75)}" fill="var(--mars)" opacity=".18"/>`;
+    if (!q.back) h += `<circle cx="${x}" cy="${y - ht * .5}" r="${Math.max(12, ht * .6)}" fill="var(--mars)" opacity=".16"/>`;
     h += `<ellipse cx="${x}" cy="${y}" rx="${hw * 1.4}" ry="${hw * .35}" fill="#000" opacity=".35"/>`;
     h += `<path d="M${x - hw * .6} ${y}L${x - hw * .3} ${y - ht * .45}M${x + hw * .6} ${y}L${x + hw * .3} ${y - ht * .45}" stroke="${q.col}" stroke-width="${Math.max(1.5, hw * .45)}" stroke-linecap="round"/>`;
     h += `<rect x="${x - hw * .55}" y="${y - ht * .82}" width="${hw * 1.1}" height="${ht * .42}" rx="${hw * .4}" fill="${q.col}"/><circle cx="${x}" cy="${y - ht * .9}" r="${hw * .45}" fill="${q.back ? '#1d3f73' : q.col}" stroke="${q.col}" stroke-width="${Math.max(1, hw * .12)}"/>`;
-    if (q.lab) h += `<text x="${x}" y="${y - ht - 8}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--mars)">${q.lab}</text>`;
+    if (q.lab) h += `<text x="${x}" y="${Math.max(44, y - ht - 8)}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--mars)">${q.lab}</text>`;
   });
   // where your friend lines up on the skyline
   const fp = pr(r.fr[0], r.fr[1], RH + 0.035);

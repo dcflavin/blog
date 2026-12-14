@@ -267,15 +267,15 @@ function drawSkyStatic() {
   skyGeom = { X, Y, W, H, px };
   const near = l => D.mid + wrap180(l - D.mid);
   let h = `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mute)" stroke-opacity=".35" stroke-dasharray="2 6"/>`;
-  h += `<text x="${W - 8}" y="${Y(0) - 8}" text-anchor="end" class="lbl" fill="var(--mute)">ecliptic, the Sun's path</text>`;
+  if (W >= 440) h += `<text x="${W - 8}" y="${Y(0) + 18}" text-anchor="end" class="lbl" fill="var(--mute)">ecliptic, the Sun's path</text>`;
   FAINT.forEach(f => { const x = X(near(f.lon)), y = Y(f.lat); if (x > -2 && x < W + 2 && y > -2 && y < H + 2) h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${f.r}" fill="var(--star)" opacity="${f.o}"/>`; });
   LINES.forEach(([a, b]) => { const p = starPos[a], q = starPos[b]; h += `<line x1="${X(near(p.lon))}" y1="${Y(p.lat)}" x2="${X(near(q.lon))}" y2="${Y(q.lat)}" stroke="var(--cmp)" stroke-opacity=".22"/>`; });
   starPos.forEach(st => { const x = X(near(st.lon)), y = Y(st.lat); if (x < -20 || x > W + 20) return; h += `<circle cx="${x}" cy="${y}" r="${Math.max(1.2, 4 - st.mag)}" fill="var(--star)"/>`; if (st.n && W > 420) h += `<text x="${x + 7}" y="${y + 4}" class="lbl" fill="var(--star)" fill-opacity=".85">${st.n}</text>`; });
-  CONS.forEach(([n, l]) => { const x = X(near(l)); if (x > 40 && x < W - 40) h += `<text x="${x}" y="${H - 12}" text-anchor="middle" class="lbl" fill="var(--mute)" style="font-size:17px">${n}</text>`; });
+  CONS.forEach(([n, l]) => { const x = X(near(l)); if (x > 80 && x < W - 80) h += `<text x="${x}" y="${H - 12}" text-anchor="middle" class="lbl" fill="var(--mute)" style="font-size:17px">${n}</text>`; });
   // degree ticks along the top
   const step = (D.hi - D.lo) / (W / 90) > 5 ? 10 : 5;
   for (let l = Math.ceil(D.lo / step) * step; l <= D.hi; l += step) h += `<text x="${X(l)}" y="16" text-anchor="middle" font-size="12" fill="var(--mute)">${wrap360(l)}°</text>`;
-  h += `<text x="10" y="${H / 2}" font-size="13" fill="var(--mute)">east</text><text x="${W - 10}" y="${H / 2}" text-anchor="end" font-size="13" fill="var(--mute)">west</text>`;
+  h += `<text x="10" y="${H - 12}" font-size="13" fill="var(--mute)">← east</text><text x="${W - 10}" y="${H - 12}" text-anchor="end" font-size="13" fill="var(--mute)">west →</text>`;
   s.innerHTML = `<g>${h}</g><g id="sky-skyDyn"></g>`;
   drawDyn();
 }
@@ -284,8 +284,9 @@ function trackPath(arr, i, X, Y) {
   for (let k = 0; k <= i; k++) d += (k ? 'L' : 'M') + X(arr[k][0]).toFixed(1) + ' ' + Y(arr[k][1]).toFixed(1);
   return d;
 }
-function dot(x, y, col, label, W, H) {
-  if (x >= 0 && x <= W) return `<circle cx="${x}" cy="${y}" r="13" fill="${col}" opacity=".18"/><circle cx="${x}" cy="${y}" r="6" fill="${col}" stroke="var(--deep)" stroke-width="2"/>` + (label ? `<text x="${x}" y="${y - 16}" text-anchor="middle" font-size="13" font-weight="600" fill="${col}">${label}</text>` : '');
+function dot(x, y, col, label, W, H, below) {
+  // the name sits above the dot (below it when another dot's name is just above), kept inside the chart
+  if (x >= 0 && x <= W) return `<circle cx="${x}" cy="${y}" r="13" fill="${col}" opacity=".18"/><circle cx="${x}" cy="${y}" r="6" fill="${col}" stroke="var(--deep)" stroke-width="2"/>` + (label ? `<text x="${Math.min(W - 6 - label.length * 4, Math.max(6 + label.length * 4, x))}" y="${below ? y + 26 : y - 16}" text-anchor="middle" font-size="13" font-weight="600" fill="${col}">${label}</text>` : '');
   const e = x < 0, xe = e ? 12 : W - 12, yy = Math.min(H - 30, Math.max(30, y));
   return `<path d="M${xe} ${yy}l${e ? 10 : -10} -7v14z" fill="${col}"/><text x="${xe + (e ? 16 : -16)}" y="${yy + 4}" text-anchor="${e ? 'start' : 'end'}" font-size="13" font-weight="600" fill="${col}">${label}, off the chart</text>`;
 }
@@ -295,7 +296,8 @@ function drawDyn() {
   const list = [[S.focus, COL.f]]; if (S.cmp !== 'none') list.unshift([S.cmp, COL.c]);
   let h = '';
   list.forEach(([k, c]) => { h += `<path d="${trackPath(D.tr[k], i, X, Y)}" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round" opacity=".85"/>`; });
-  list.forEach(([k, c]) => { const p = D.tr[k][i]; h += dot(X(p[0]), Y(p[1]), c, MODELS[k].short, W, H); });
+  const pts = list.map(([k]) => [X(D.tr[k][i][0]), Y(D.tr[k][i][1])]), close = pts.length > 1 && Math.abs(pts[0][0] - pts[1][0]) < 110 && Math.abs(pts[0][1] - pts[1][1]) < 34;
+  list.forEach(([k, c], n) => { const p = D.tr[k][i]; h += dot(X(p[0]), Y(p[1]), c, MODELS[k].short, W, H, close && pts[n][1] >= pts[1 - n][1]); });
   $('skyDyn').innerHTML = h;
   drawRing(); drawTime(); drawOrb(); readouts();
 }
@@ -488,13 +490,14 @@ function drawMsky() {
   h += `<path d="M${W - 20 - sv * px} ${H - 18}h${sv * px}" stroke="var(--ink)" stroke-width="2"/><path d="M${W - 20 - sv * px} ${H - 23}v10M${W - 20} ${H - 23}v10" stroke="var(--ink)"/><text x="${W - 20 - sv * px / 2}" y="${H - 28}" text-anchor="middle" font-size="12" fill="var(--ink)">${sl}</text>`;
   if (M2.z <= 1) h += `<circle cx="${W / 2}" cy="${H / 2}" r="${px / 30}" fill="none" stroke="var(--ink)" stroke-dasharray="3 3" opacity=".6"/><text x="${W / 2 + px / 30 + 6}" y="${H / 2 + px / 30}" font-size="12" fill="var(--mute)">Tycho's 2′</text>`;
   // model dots, then the real Mars on top
-  const slots = [-18, 26, 44];
+  // labels for the dots in view are stacked so that they never sit on each other or on "Real Mars"
+  const labs = [];
   MK.forEach(([k, nm, , col], n) => {
     const p = LP[k][i], x = X(p[0]), y = Y(p[1]), e = deg(LD.err[k][i]);
     if (x >= 6 && x <= W - 6 && y >= 6 && y <= H - 6) {
       h += `<circle cx="${x}" cy="${y}" r="6" fill="${col}" stroke="var(--bg)" stroke-width="2"/>`;
       const right = x < W * 0.6;
-      h += `<text x="${x + (right ? 10 : -10)}" y="${y + slots[n] * (x > W * .45 && x < W * .55 ? 1 : 0.4) + 4}" text-anchor="${right ? 'start' : 'end'}" font-size="13" font-weight="600" fill="${col}">${MSHORT[k]} ${e}</text>`;
+      labs.push({ x, y, right, lx: x + (right ? 12 : -12), ly: y + 4, col, t: `${MSHORT[k]} ${e}` });
     } else {
       const dx = x - W / 2, dy = y - H / 2, t = Math.min((W / 2 - 14) / Math.abs(dx || 1e-9), (H / 2 - 14) / Math.abs(dy || 1e-9)), ex = W / 2 + dx * t, ey = H / 2 + dy * t, ang = Math.atan2(dy, dx) * R2D;
       h += `<path d="M0 -7L12 0L0 7z" fill="${col}" transform="translate(${ex},${ey}) rotate(${ang})"/>`;
@@ -502,6 +505,17 @@ function drawMsky() {
       h += `<text x="${ex + (right ? 16 : -16)}" y="${Math.min(H - 40, Math.max(18, ey + 4 + n * 2))}" text-anchor="${right ? 'start' : 'end'}" font-size="13" font-weight="600" fill="${col}">${MSHORT[k]} ${e} off</text>`;
     }
   });
+  { const near = l => Math.abs(l.lx + (l.right ? 45 : -45) - W / 2) < 90;   // roughly where a label's text runs
+    const allRight = labs.reduce((m, l) => m + l.x, 0) / (labs.length || 1) < W * 0.6;   // one column, on one side
+    labs.forEach(l => { l.right = allRight; l.lx = l.x + (allRight ? 12 : -12); });
+    labs.sort((a, b) => a.ly - b.ly);
+    for (const l of labs) {
+      if (near(l) && l.ly > H / 2 - 34 && l.ly < H / 2 + 22) l.ly = Math.max(l.ly, H / 2 + 24);   // keep clear of the Real Mars mark and name
+      for (const m of labs) if (m !== l && m.done && m.right === l.right && Math.abs(m.ly - l.ly) < 18 && Math.abs(m.lx - l.lx) < 120) l.ly = m.ly + 18;
+      l.done = true;
+      if (Math.abs(l.ly - l.y - 4) > 8) h += `<line x1="${l.x + (l.right ? 6 : -6)}" y1="${l.y}" x2="${l.lx + (l.right ? -2 : 2)}" y2="${l.ly - 4}" stroke="${l.col}" stroke-opacity=".5"/>`;
+      h += `<text x="${l.lx}" y="${l.ly}" text-anchor="${l.right ? 'start' : 'end'}" font-size="13" font-weight="600" fill="${l.col}">${l.t}</text>`;
+    } }
   h += `<circle cx="${W / 2}" cy="${H / 2}" r="9" fill="none" stroke="var(--ink)" stroke-width="2.5"/><circle cx="${W / 2}" cy="${H / 2}" r="3" fill="var(--ink)"/><text x="${W / 2}" y="${H / 2 - 16}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">Real Mars</text>`;
   s.innerHTML = h;
 }
@@ -608,7 +622,7 @@ function drawW() {
   });
   if (era.id === 'kepler') { KX.filter(k => k.j <= i).forEach(k => { const [x, y] = P(k.c); g += `<circle cx="${x}" cy="${y}" r="2.6" fill="var(--mars)"/>`; }); }
   const Mn = xy('mars', jd), [mx, my] = P(Mn), En = P(xy('earth', jd));
-  g += `<circle cx="${mx}" cy="${my}" r="5" fill="none" stroke="var(--mars)" stroke-width="1.5"/><text x="${mx + 9}" y="${my - 9}" font-size="12" fill="var(--mars)">where Mars really is</text>`;
+  g += `<circle cx="${mx}" cy="${my}" r="5" fill="none" stroke="var(--mars)" stroke-width="1.5"/><text x="${mx + (mx > W - 150 ? -9 : 9)}" y="${my - 9}" text-anchor="${mx > W - 150 ? 'end' : 'start'}" font-size="12" fill="var(--mars)">where Mars really is</text>`;
   if (era.id !== 'kepler') g += `<text x="${En[0] + 9}" y="${En[1] + 16}" font-size="12" fill="#6fb4ff">Earth</text>`;
   if (!seen(i)) g += `<text x="${W / 2}" y="28" text-anchor="middle" font-size="14" fill="var(--ink)">Mars is too close to the Sun to see tonight</text>`;
   s.innerHTML = h + '</defs>' + g;
