@@ -2,8 +2,8 @@
 title: "Mars never really goes backwards"
 description: "For a few months every two years, Mars stops, drifts backwards against the stars, then turns round again. Nothing about Mars changes. We are on a faster, inside lane, and we overtake it."
 dek: "For a few months every two years, Mars stops, drifts backwards against the stars, then turns round again. Nothing about Mars changes. We are on a faster, inside lane, and we overtake it."
-pubDate: 2026-12-14
-draft: true
+pubDate: 2026-12-17
+draft: false
 category: "Orbits"
 kind: "Interactive"
 tags: ["Astronomy", "Mars", "Interactive"]
@@ -11,13 +11,11 @@ tags: ["Astronomy", "Mars", "Interactive"]
 
 import MarsRetrograde from '../src/components/mars/MarsRetrograde.astro';
 
-{/* Ported from the standalone "Why Mars Goes Backwards" page. Write the post around the figure. */}
-
 <MarsRetrograde />
 
 ## How this is built
 
 - Positions come from JPL's approximate orbital elements for Earth and Mars (good to about an arcminute between 1800 and 2050), with real ellipses and Mars's 1.85° tilt, which is why the path opens into a loop rather than a zigzag.
-- The side view looks along the line from Earth to Mars, with heights stretched so the tilt shows. The angles it labels are the true ones, the same as Mars’s height in the sky strip. Mars is 4 to 8 million km above our orbit this season.
+- The side view shows the line from Earth to Mars from the side, with heights stretched so the tilt shows. The angles it labels are the true ones, the same as Mars's height in the sky strip. Between October 2026 and July 2027, Mars is about 3 to 8 million km above our orbit.
 - The top view is turned so that the direction of Mars at its closest point, opposition on 19 February 2027, points straight up, towards the strip of sky. The orbits are to scale; the planets are not. The angle at Earth is measured from Regulus, which stays in the same direction all year because it is so far away.
 - Star positions are real for the named and bright stars; the faint ones are decoration.
