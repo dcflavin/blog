@@ -59,16 +59,6 @@ export const projects: Project[] = [
     preview: '/projects/citibike-weather-geo/preview.png',
   },
   {
-    slug: 'criteo-uplift',
-    title: 'Who should get the ad?',
-    desc: 'A/B testing done properly on a real 14M-user randomized experiment: randomization audit, doubly-robust ATE (the naive estimate was 13–25% inflated), T-learner uplift models validated on held-out randomization, and a targeting policy keeping 77% of the lift at 30% of the cost.',
-    metric: '6.4× efficiency',
-    tech: 'Python · LightGBM · scikit-learn',
-    kind: 'Causal ML',
-    thread: 'Models & their fudges',
-    caseStudy: '/projects/criteo-uplift',
-  },
-  {
     slug: 'orbit-lab',
     title: 'Orbit Lab',
     desc: "An interactive applet that lays a perfect-circle model over a planet's true orbit and scores the fit live — R² and RMS update as you switch planets and toggle a heliocentric/geocentric origin.",
