@@ -1,0 +1,35 @@
+/* Night-palette styles shared by the Mars explainers, scoped to .mx.
+   Ported from textbook-visuals/src/base.css. */
+
+.mx{color-scheme:dark;--bg:#0b1733;--deep:#071027;--panel:#11214a;--line:#26396b;--ink:#eaf0fb;--mute:#a3b0cf;--mars:#ff5a36;--cmp:#b6e3ff;--star:#f4f1e6;--sun:#ffd36a;--earth:#6fb4ff}
+.mx *{box-sizing:border-box;min-width:0}
+.mx{margin:0;background:var(--bg);color:var(--ink)}
+.mx{font:16px/1.55 var(--ui);overflow-x:clip}
+.mx .band{padding:clamp(22px,3.5vw,44px) max(4vw,16px)}
+.mx .wrap{max-width:1240px;margin:0 auto}
+.mx h1{font:600 clamp(30px,4.4vw,46px)/1.05 var(--serif);letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.mx h2{font:600 22px/1.15 var(--serif);margin:0 0 6px}
+.mx .lede{max-width:64ch;color:var(--mute);margin:0;font-size:17px}
+.mx .seg{display:flex;flex-wrap:wrap;gap:6px}
+.mx .seg button,.mx .btn{font:500 15px var(--ui);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+.mx .seg button[aria-pressed=true]{background:var(--mars);border-color:var(--mars);color:#1a0904}
+.mx .seg button:hover,.mx .btn:hover{border-color:var(--mute)}
+.mx button:focus-visible,.mx input:focus-visible{outline:2px solid var(--cmp);outline-offset:2px}
+.mx .fig{position:relative}.mx .fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.mx .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.mx .panel p{margin:0 0 10px;color:var(--mute);font-size:15px}
+.mx .cap{font-size:13px;color:var(--mute);padding:8px 0}.mx .cap b{color:var(--ink);font-weight:500}
+.mx input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer}
+.mx input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--mars) var(--p,0%),var(--line) var(--p,0%))}
+.mx input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+.mx input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--mars)}
+.mx input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--ink);border:4px solid var(--mars)}
+.mx input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:4px solid var(--mars)}
+.mx .big{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:14px;margin:12px 0}
+.mx .big div{border-top:1px solid var(--line);padding-top:8px}
+.mx .big b{display:block;font:600 clamp(24px,3.4vw,32px)/1.05 var(--ui);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mx .big span{font-size:13px;color:var(--mute)}
+.mx .notes{font-size:14px;color:var(--mute);max-width:80ch}.mx .notes li{margin-bottom:6px}.mx .notes a{color:var(--cmp)}
+.mx svg text{font-family:var(--ui);paint-order:stroke;stroke:var(--deep);stroke-width:4px;stroke-linejoin:round}
+.mx svg .lbl{font:italic 15px var(--serif)}
+@media (prefers-reduced-motion:reduce){.mx *{scroll-behavior:auto}}

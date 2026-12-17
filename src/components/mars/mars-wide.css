@@ -1,0 +1,2 @@
+/* Lets a Mars explainer break out of the 720px article column. */
+.mx-wide{width:min(1120px,calc(100vw - 24px));margin:36px 0 36px calc(50% - min(560px,50vw - 12px));border-radius:14px;overflow:clip;box-shadow:0 10px 30px rgba(20,18,12,.18)}
