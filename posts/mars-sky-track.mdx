@@ -1,0 +1,25 @@
+---
+title: "Astronomers only ever saw an angle"
+description: "For two thousand years the data on Mars was a dot against the stars, night after night: where it sat, never how far away. Pick a model, compare it with the real sky, and see what that data can and can't tell apart."
+dek: "For two thousand years the data on Mars was a dot against the stars, night after night: where it sat, never how far away. Pick a model, compare it with the real sky, and see what that data can and can't tell apart."
+pubDate: 2026-12-14
+draft: true
+category: "Orbits"
+kind: "Interactive"
+tags: ["Astronomy", "Mars", "Interactive"]
+---
+
+import MarsSkyTrack from '../src/components/mars/MarsSkyTrack.astro';
+
+{/* Ported from the standalone "Mars Sky Track" page. Write the post around the figure. */}
+
+<MarsSkyTrack />
+
+## How this is built
+
+- **Real sky:** computed from JPL's approximate Kepler elements for Earth and Mars, which track the real planets to within about an arcminute between 1800 and 2050. Light travel time and the Moon's tug on Earth are ignored. Coordinates are J2000 ecliptic.
+- **Circle models:** each uses the real orbit's size, average speed and tilt, so every miss is about where along the orbit Mars sits. Ptolemy and Copernicus here are the simplest versions: plain circles, without the extra pieces both men added. The off-centre and equant models put each circle's centre where the real ellipse's centre is, and the equant twice as far from the Sun.
+- **What's left:** after the equant, the ellipse's flattening itself is worth at most about a third of a degree from Earth. The big wins were where the Sun sits and how the speed changes.
+- **Earth-centred circle:** flat, one turn every 687 days, with its starting point fitted to the months shown. It is left out of the miss chart because it is off by tens of degrees all the time.
+- **Eras:** the widths are approximate. Hipparchus and Ptolemy were good to about half a degree, and Tycho and his contemporary the Landgrave of Kassel about ten times better (Erik Høg, [Astrometric accuracy during the past 2000 years](https://arxiv.org/abs/1707.01020)). Cassini and Richer's 1672 distance came within about 7% of today's. Kepler first used the 687-day trick the other way round, with Mars as a fixed post, to map Earth's own orbit; this view takes Earth's orbit as known. The sightings here use modern positions of Earth and Mars.
+- **Stars:** the named and bright ones are at their true positions; the faint background stars are decoration.

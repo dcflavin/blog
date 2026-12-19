@@ -198,6 +198,8 @@ const {
     font-weight: 600;
   }
 
+  /* Anything inside .not-prose (e.g. the Mars explainers) opts out of the
+     prose rules below and keeps its own styles. */
   .prose {
     max-width: 720px;
     margin: 0 auto;
@@ -206,7 +208,7 @@ const {
     font-family: var(--serif);
   }
 
-  .prose :global(p) {
+  .prose :global(p:not(.not-prose *)) {
     font-size: 19px;
     line-height: 1.72;
     margin: 0 0 22px;
@@ -222,7 +224,7 @@ const {
     color: var(--accent);
   }
 
-  .prose :global(h2) {
+  .prose :global(h2:not(.not-prose *)) {
     font-family: var(--serif);
     font-size: 27px;
     line-height: 1.15;
@@ -231,7 +233,7 @@ const {
     margin: 38px 0 14px;
   }
 
-  .prose :global(h3) {
+  .prose :global(h3:not(.not-prose *)) {
     font-family: var(--serif);
     font-size: 21px;
     line-height: 1.2;
@@ -240,7 +242,7 @@ const {
     margin: 30px 0 12px;
   }
 
-  .prose :global(blockquote) {
+  .prose :global(blockquote:not(.not-prose *)) {
     font-family: var(--serif);
     font-style: italic;
     font-size: 29px;
@@ -252,7 +254,7 @@ const {
     color: var(--ink);
   }
 
-  .prose :global(pre) {
+  .prose :global(pre:not(.not-prose *)) {
     font-family: var(--mono);
     font-size: 13.5px;
     line-height: 1.62;
@@ -266,23 +268,23 @@ const {
     margin: 0 0 22px;
   }
 
-  .prose :global(code) {
+  .prose :global(code:not(.not-prose *)) {
     font-family: var(--mono);
     font-size: 0.88em;
   }
 
-  .prose :global(pre code) {
+  .prose :global(pre code:not(.not-prose *)) {
     font-size: 1em;
     background: none;
     padding: 0;
   }
 
-  .prose :global(img) {
+  .prose :global(img:not(.not-prose *)) {
     max-width: 100%;
     height: auto;
   }
 
-  .prose :global(figure) {
+  .prose :global(figure:not(.not-prose *)) {
     margin: 34px 0;
     border: 1px solid var(--rule);
     border-radius: 12px;
@@ -290,13 +292,13 @@ const {
     padding: 22px 24px;
   }
 
-  .prose :global(figure svg) {
+  .prose :global(figure svg:not(.not-prose *)) {
     width: 100%;
     height: auto;
     display: block;
   }
 
-  .prose :global(figcaption) {
+  .prose :global(figcaption:not(.not-prose *)) {
     font-family: var(--mono);
     font-size: 11px;
     color: var(--muted);
@@ -304,16 +306,16 @@ const {
     line-height: 1.5;
   }
 
-  .prose :global(figcaption strong) {
+  .prose :global(figcaption strong:not(.not-prose *)) {
     color: var(--ink);
   }
 
-  .prose :global(.table-scroll) {
+  .prose :global(.table-scroll:not(.not-prose *)) {
     overflow-x: auto;
     margin: 0 0 22px;
   }
 
-  .prose :global(table) {
+  .prose :global(table:not(.not-prose *)) {
     border-collapse: collapse;
     width: 100%;
     font-family: var(--ui);
@@ -322,12 +324,12 @@ const {
     margin: 0 0 22px;
   }
 
-  .prose :global(.table-scroll table) {
+  .prose :global(.table-scroll table:not(.not-prose *)) {
     margin: 0;
     min-width: 540px;
   }
 
-  .prose :global(th) {
+  .prose :global(th:not(.not-prose *)) {
     text-align: left;
     font-weight: 600;
     border-top: 2px solid var(--ink);
@@ -335,32 +337,32 @@ const {
     padding: 8px 14px 8px 0;
   }
 
-  .prose :global(td) {
+  .prose :global(td:not(.not-prose *)) {
     border-bottom: 1px solid var(--rule);
     padding: 8px 14px 8px 0;
   }
 
-  .prose :global(ul),
-  .prose :global(ol) {
+  .prose :global(ul:not(.not-prose *)),
+  .prose :global(ol:not(.not-prose *)) {
     font-size: 19px;
     line-height: 1.72;
     margin: 0 0 22px;
     padding-left: 26px;
   }
 
-  .prose :global(li) {
+  .prose :global(li:not(.not-prose *)) {
     margin: 0 0 8px;
   }
 
-  .prose :global(a) {
+  .prose :global(a:not(.not-prose *)) {
     color: var(--accent);
   }
 
-  .prose :global(em) {
+  .prose :global(em:not(.not-prose *)) {
     font-style: italic;
   }
 
-  .prose :global(strong) {
+  .prose :global(strong:not(.not-prose *)) {
     font-weight: 600;
   }
 

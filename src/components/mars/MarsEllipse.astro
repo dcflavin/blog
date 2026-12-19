@@ -1,0 +1,154 @@
+---
+// Stretch a Circle into an Orbit: interactive explainer, ported from the standalone page
+// (textbook-visuals/src/ellipse.html in the Claude project) by blog-port/convert.mjs.
+//
+// Night-palette figure that breaks out wider than the article column.
+// Use once per page: element ids carry the "ell-" prefix.
+import './mars-wide.css';
+import './mars-explainer.css';
+---
+
+<div class="mx-wide not-prose">
+<div class="mx mx-ellipse">
+<div class="band" style="padding-top:12px"><div class="wrap stage">
+  <div>
+    <div class="fig" id="ell-eFig"><svg id="ell-es" role="img" aria-label="An ellipse with its two foci, the Sun on one, and a planet moving round it"></svg></div>
+    <div class="row">
+      <button class="btn" id="ell-play" aria-label="Pause">Pause</button>
+      <label class="tog"><input type="checkbox" id="ell-tSl" checked>Equal-time slices</label>
+      <label class="tog"><input type="checkbox" id="ell-tSt">The string</label>
+    </div>
+  </div>
+  <div class="panel ctl">
+    <div class="eval"><h2 style="margin:0">How stretched</h2><span><b id="ell-eOut">0.093</b> eccentricity</span></div>
+    <input type="range" id="ell-e" min="0" max="0.97" step="0.001" value="0.0934" aria-label="Eccentricity, how stretched the orbit is">
+    <label id="ell-pL">Real shapes</label>
+    <div class="seg" id="ell-pre" role="group" aria-labelledby="ell-pL"></div>
+    <div class="big">
+      <div><b id="ell-nNear">1.38 AU</b><span id="ell-nNearK">closest to the Sun</span></div>
+      <div><b id="ell-nFar">1.67 AU</b><span id="ell-nFarK">farthest</span></div>
+      <div><b id="ell-nFast">26.5</b><span>fastest, km/s</span></div>
+      <div><b id="ell-nSlow">22.0</b><span>slowest, km/s</span></div>
+    </div>
+    <p id="ell-say" style="color:var(--ink)"></p>
+    <p class="law" id="ell-law"></p>
+  </div>
+</div></div>
+</div>
+</div>
+
+<style is:global>
+.mx.mx-ellipse .stage{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(18px,3vw,36px);align-items:start}
+.mx.mx-ellipse #ell-eFig{aspect-ratio:5/4;width:100%;background:var(--deep);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mx.mx-ellipse .ctl label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+.mx.mx-ellipse .eval{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.mx.mx-ellipse .eval b{font:600 28px/1 var(--ui);font-variant-numeric:tabular-nums}
+.mx.mx-ellipse .eval span{font-size:13px;color:var(--mute)}
+.mx.mx-ellipse .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.mx.mx-ellipse .tog{font:500 14px var(--ui);color:var(--mute);display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+.mx.mx-ellipse .tog input{width:20px;height:20px;accent-color:var(--mars)}
+.mx.mx-ellipse .law{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:15px;color:var(--mute)}.mx.mx-ellipse .law b{color:var(--ink);font-weight:500}
+@media(max-width:800px){.mx.mx-ellipse .stage{grid-template-columns:minmax(0,1fr)}.mx.mx-ellipse #ell-eFig{aspect-ratio:1/1}}
+</style>
+
+<script>
+// @ts-nocheck
+{
+const $ = id => document.getElementById('ell-' + id);
+const A = 1.52371, AU = 149.598, V1 = 29.7847, YEAR = 686.98;   // Mars's long axis, km per AU (millions), circular speed at 1 AU
+const PRE = [['Circle', 0], ['Earth', 0.0167], ['Mars', 0.0934], ['Mercury', 0.2056], ['Halley’s comet', 0.967]];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let e = 0.0934, M = 0.6, playing = !reduce, showSl = true, showSt = false;
+const kep = (m, ec) => { let E = m + ec * Math.sin(m); for (let k = 0; k < 30; k++) E -= (E - ec * Math.sin(E) - m) / (1 - ec * Math.cos(E)); return E; };
+// position with the Sun at the origin, perihelion along +x, anticlockwise
+const at = (m, ec) => { const E = kep(m, ec), b = Math.sqrt(1 - ec * ec); return { x: A * (Math.cos(E) - ec), y: A * b * Math.sin(E), E }; };
+const speed = r => V1 * Math.sqrt(2 / r - 1 / A);
+const f2 = v => v.toFixed(2), f1 = v => v.toFixed(1);
+
+$('pre').innerHTML = PRE.map(([n, v], i) => `<button type="button" data-i="${i}">${n}</button>`).join('');
+function setE(v) { e = v; $('e').value = v; render(); }
+$('pre').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setE(PRE[+b.dataset.i][1]); });
+$('e').addEventListener('input', ev => { e = +ev.target.value; render(); });
+$('tSl').addEventListener('change', ev => { showSl = ev.target.checked; draw(); });
+$('tSt').addEventListener('change', ev => { showSt = ev.target.checked; draw(); });
+
+function render() {
+  const near = A * (1 - e), far = A * (1 + e), b = Math.sqrt(1 - e * e);
+  $('eOut').textContent = e < 0.0005 ? '0' : e.toFixed(3);
+  $('e').style.setProperty('--p', (e / 0.97 * 100) + '%');
+  $('pre').querySelectorAll('button').forEach((x, i) => x.setAttribute('aria-pressed', Math.abs(PRE[i][1] - e) < 0.0006));
+  $('nNear').textContent = f2(near) + ' AU'; $('nFar').textContent = f2(far) + ' AU';
+  $('nNearK').textContent = `closest, ${Math.round(near * AU)} million km`; $('nFarK').textContent = `farthest, ${Math.round(far * AU)} million km`;
+  $('nFast').textContent = f1(speed(near)); $('nSlow').textContent = f1(speed(far));
+  const pct = b * 100, off = e * A;
+  let s;
+  if (e < 0.0005) s = 'A circle: the two foci sit together at the centre, the Sun is in the middle and the speed never changes.';
+  else if (e < 0.03) s = `Very nearly a circle: ${pct.toFixed(2)}% as wide as it is long, with the Sun just ${f2(off)} AU (${Math.round(off * AU)} million km) from the centre.`;
+  else if (e < 0.3) s = `It still looks round: ${pct.toFixed(pct > 99.9 ? 2 : 1)}% as wide as it is long. But the Sun sits ${f2(off)} AU (${Math.round(off * AU)} million km) from the centre, and that you can see. The off-centre Sun is the big change; the squashing is tiny.`;
+  else if (e < 0.7) s = `Now you can see the squashing: ${Math.round(pct)}% as wide as it is long. Closest and farthest differ by a factor of ${(far / near).toFixed(1)}.`;
+  else s = `Very stretched: the planet swings in to ${f2(near)} AU, then out to ${f2(far)} AU, moving ${Math.round(speed(near) / speed(far))} times faster at the near end. Comets live on orbits like this.`;
+  $('say').textContent = s;
+  $('law').innerHTML = `<b>The rule behind the speed.</b> The line from the Sun to the planet sweeps out equal areas in equal times. Close in, the slice is short, so the planet must move further along to cover the same area. Here it goes ${(speed(near) / speed(far)).toFixed(2)} times faster at closest than at farthest.`;
+  draw();
+}
+
+let geo = null;
+function draw() {
+  const s = $('es'), W = s.clientWidth, H = s.clientHeight; if (!W) return;
+  const b = Math.sqrt(1 - e * e), pad = 34;
+  const sc = Math.min((W - 2 * pad) / (2 * A), (H - 2 * pad - 20) / (2 * A * Math.max(b, 0.5)));
+  const cx = W / 2 + A * e * sc, cy = H / 2 + 6;          // screen position of the Sun; the ellipse's centre is A·e to its left
+  const P = (x, y) => [cx + x * sc, cy - y * sc];
+  geo = { P, sc };
+  let h = '';
+  const [ox, oy] = P(-A * e, 0);
+  h += `<circle cx="${ox}" cy="${oy}" r="${A * sc}" fill="none" stroke="var(--mute)" stroke-opacity=".35" stroke-dasharray="3 6"/>`;
+  // equal-time slices from the Sun
+  if (showSl) for (let k = 0; k < 12; k++) {
+    let d = `M${cx} ${cy}`;
+    for (let j = 0; j <= 24; j++) { const p = at(2 * Math.PI * (k + j / 24) / 12, e), q = P(p.x, p.y); d += `L${q[0].toFixed(1)} ${q[1].toFixed(1)}`; }
+    h += `<path d="${d}Z" fill="var(--mars)" fill-opacity="${k % 2 ? .07 : .2}" stroke="var(--mars)" stroke-opacity=".25" stroke-width="1"/>`;
+  }
+  // the orbit
+  h += `<ellipse cx="${ox}" cy="${oy}" rx="${A * sc}" ry="${A * b * sc}" fill="none" stroke="var(--ink)" stroke-opacity=".85" stroke-width="2"/>`;
+  h += `<line x1="${P(-A * e - A, 0)[0]}" y1="${cy}" x2="${P(A - A * e, 0)[0]}" y2="${cy}" stroke="var(--line)" stroke-width="1.2"/>`;
+  // centre and empty focus
+  const [fx, fy] = P(-2 * A * e, 0), sep = 2 * A * e * sc;
+  h += `<path d="M${ox - 6} ${oy}h12M${ox} ${oy - 6}v12" stroke="var(--mute)" stroke-width="1.5"/>`;
+  if (sep > 4) h += `<circle cx="${fx}" cy="${fy}" r="5" fill="var(--deep)" stroke="var(--cmp)" stroke-width="2"/>`;
+  // planet
+  const p = at(M, e), [px, py] = P(p.x, p.y);
+  if (showSt) {
+    h += `<line x1="${cx}" y1="${cy}" x2="${px}" y2="${py}" stroke="var(--cmp)" stroke-width="2"/><line x1="${fx}" y1="${fy}" x2="${px}" y2="${py}" stroke="var(--cmp)" stroke-width="2"/>`;
+  }
+  h += `<circle cx="${cx}" cy="${cy}" r="16" fill="var(--sun)" opacity=".18"/><circle cx="${cx}" cy="${cy}" r="9" fill="var(--sun)"/>`;
+  // speed arrow along the orbit, length grows with speed
+  const r = Math.hypot(p.x, p.y), v = speed(r), tx = -A * Math.sin(p.E), ty = A * b * Math.cos(p.E), tl = Math.hypot(tx, ty);
+  const len = Math.max(14, 64 * v / speed(A * (1 - e))), ax = px + tx / tl * len, ay = py - ty / tl * len, ang = Math.atan2(-(ty / tl), tx / tl);
+  h += `<line x1="${px}" y1="${py}" x2="${ax}" y2="${ay}" stroke="var(--mars)" stroke-width="3" stroke-linecap="round"/>`;
+  h += `<path d="M${ax} ${ay}l${-9 * Math.cos(ang - .45)} ${-9 * Math.sin(ang - .45)}M${ax} ${ay}l${-9 * Math.cos(ang + .45)} ${-9 * Math.sin(ang + .45)}" stroke="var(--mars)" stroke-width="3" stroke-linecap="round"/>`;
+  h += `<circle cx="${px}" cy="${py}" r="7" fill="var(--mars)" stroke="var(--deep)" stroke-width="2"/>`;
+  // labels, kept clear of each other
+  const small = W < 480;
+  h += `<text x="${cx}" y="${cy + 30}" text-anchor="middle" font-size="13" fill="var(--sun)">Sun${sep > 4 && !small ? ', at a focus' : ''}</text>`;
+  if (sep > 40) h += `<text x="${fx}" y="${fy + 22}" text-anchor="middle" font-size="12" fill="var(--cmp)">empty focus</text>`;
+  if (sep > 4) h += `<text x="${ox}" y="${oy - 12}" text-anchor="middle" font-size="12" fill="var(--mute)">centre</text>`;
+  else h += `<text x="${ox}" y="${oy - 16}" text-anchor="middle" font-size="12" fill="var(--mute)">centre = both foci</text>`;
+  if (showSt) { const r2 = Math.hypot(p.x + 2 * A * e, p.y); h += `<text x="${pad - 20}" y="${H - 12}" font-size="13" fill="var(--cmp)">string: ${f2(r)} + ${f2(r2)} = ${f2(r + r2)} AU, always</text>`; }
+  h += `<text x="${pad - 20}" y="22" font-size="13" fill="var(--mute)">${Math.round(M / (2 * Math.PI) * YEAR)} days after closest · ${f1(v)} km/s</text>`;
+  s.innerHTML = h;
+}
+
+let last = 0;
+function tick(ts) {
+  if (!playing) return;
+  const dt = last ? Math.min(.05, (ts - last) / 1000) : 0; last = ts;
+  M = (M + dt * 2 * Math.PI / 12) % (2 * Math.PI);   // one orbit every 12 seconds
+  draw(); requestAnimationFrame(tick);
+}
+function setPlay(on) { playing = on; $('play').textContent = on ? 'Pause' : 'Play'; $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); if (on) { last = 0; requestAnimationFrame(tick); } }
+$('play').addEventListener('click', () => setPlay(!playing));
+const ro = new ResizeObserver(draw); ro.observe($('eFig'));
+render(); setPlay(playing);
+}
+</script>
